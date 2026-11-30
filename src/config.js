@@ -103,6 +103,9 @@ export const config = {
   apiTestClientName: (process.env.API_TEST_CLIENT_NAME || "Test Client").trim(),
   // Optional: post a note here (channel ID) each time a profile sample is created, e.g. #📸│ad-samples.
   adSamplesChannelId: process.env.AD_SAMPLES_CHANNEL_ID,
+  // One viewing per client: a renewal (request_id + "-r…") after the client already watched
+  // returns their finished link instead of a fresh one. Set API_RENEW_AFTER_WATCH=true to allow re-watching.
+  apiRenewAfterWatch: process.env.API_RENEW_AFTER_WATCH === "true",
   // Where Mimi keeps state that must survive restarts (the Canva login).
   // On Railway, mount a volume here.
   dataDir: process.env.MIMI_DATA_DIR || (fs.existsSync("/data") ? "/data" : "./data"),

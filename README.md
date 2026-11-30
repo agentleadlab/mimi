@@ -91,6 +91,7 @@ All settings live in `.env` (see `.env.example`):
 | `CLIENT_CATEGORY_IDS` | (unset) | Channel categories holding client channels: Mimi only shares ad samples there (see below) |
 | `CLIENT_GUILD_IDS` | (unset) | Whole servers that are client-only |
 | `MIMI_API_TOKEN` | (unset) | Turns on the samples API for the client profile (see `docs/samples-api.md`). Same value goes on the hub's Credentials page |
+| `API_RENEW_AFTER_WATCH` | `false` | One viewing per client: a hub renewal after the client watched returns their finished link. `true` lets them watch again |
 | `API_TEST_CLIENT_NAME` / `AD_SAMPLES_CHANNEL_ID` | `Test Client` / (unset) | API test name (never counts as a real sample); optional channel for a note per API sample |
 | `TEAM_GUILD_IDS` | `1262142521409142825` | The team's server(s). Client mode never applies here, even if listed above |
 | `ALLOWED_BOT_NAMES` / `ALLOWED_BOT_IDS` | `Rook` / (unset) | Bots Mimi answers when they @mention her (ad samples only). IDs are safer than names |

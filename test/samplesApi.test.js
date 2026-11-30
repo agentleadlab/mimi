@@ -114,3 +114,32 @@ test("rate limits bursts with 429 and Retry-After", async () => {
   assert.equal(last.status, 429);
   assert.ok(Number(last.headers.get("retry-after")) > 0);
 });
+
+test("one viewing per client: renewals after watching return the finished link; unopened ones get a fresh link", async () => {
+  api._resetRateLimit();
+  const links = await import("../src/samples/links.js");
+  const store = await import("../src/store.js");
+  const tokenOf = (u) => u.split("/p/")[1];
+
+  // Client A watched their link: the hub's renewal gets the same (finished) link back.
+  const a = await call("/api/samples", { body: { lead_type: "vet plus", client_name: "Ann A", request_id: "profile-aaa", source: "profile" } });
+  links.visitLink(tokenOf(a.json.url), Date.now() - 10 * 60 * 1000); // pressed Watch 10 minutes ago
+  const aStatus = await call("/api/samples/profile-aaa", { method: "GET" });
+  assert.equal(aStatus.json.state, "watched");
+  assert.equal(aStatus.json.renewable, false);
+  const aRenew = await call("/api/samples", { body: { lead_type: "vet plus", client_name: "Ann A", request_id: "profile-aaa-r20261207", source: "profile" } });
+  assert.equal(aRenew.json.url, a.json.url);
+  assert.equal(aRenew.json.already_watched, true);
+
+  // Client B never opened theirs and it expired: the renewal is a fresh link.
+  const b = await call("/api/samples", { body: { lead_type: "vet plus", client_name: "Bo B", request_id: "profile-bbb", source: "profile" } });
+  const all = store.getState("previewLinks");
+  all[tokenOf(b.json.url)].createdAt = Date.now() - 8 * 86400e3;
+  store.setState("previewLinks", all);
+  assert.equal((await call("/api/samples/profile-bbb", { method: "GET" })).json.state, "expired_unopened");
+  const bRenew = await call("/api/samples", { body: { lead_type: "vet plus", client_name: "Bo B", request_id: "profile-bbb-r20261207", source: "profile" } });
+  assert.notEqual(bRenew.json.url, b.json.url);
+  assert.equal((await call("/api/samples/profile-bbb-r20261207", { method: "GET" })).json.state, "unopened");
+
+  assert.equal((await call("/api/samples/nope", { method: "GET" })).status, 404);
+});

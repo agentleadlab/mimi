@@ -51,9 +51,25 @@ The words come from the ad sample sheet's **Sample Name** column, minus the "Tex
 
 Send **`"source": "test"`**, or use **`Test Client`** as `client_name`, to try the flow. Either creates a real, working link flagged `"test": true`, so it never counts as a real client's free sample. (The test name can be changed with `API_TEST_CLIENT_NAME` in Railway.)
 
-## Renewing expired links
+## Renewing expired links: one viewing per client
 
-The profile keeps a client's first link. A link expires 7 days after it's made if nobody opens it (`expires_at`), and its 2 min 30 sec of viewing ends 2½ minutes after Watch. To renew it, the hub sends a **new** `request_id` (e.g. the old one plus `-r<date>`) once `expires_at` has passed, and Mimi makes a fresh link. Repeating the old `request_id` keeps returning the old link.
+The profile keeps a client's first link. To renew, the hub sends a **new** `request_id`: the first one plus `-r<date>` (e.g. `profile-3fa1-r20261207`), once `expires_at` has passed. Mimi treats every `request_id` with the same start as the same client:
+
+- **Never opened** (expired unopened): Mimi makes a **fresh link**. That's the same one example, renewed.
+- **Already watched:** Mimi returns their **finished link** with `"already_watched": true` and `"state": "watched"`. Its page says the preview is done and to contact their rep. One viewing per client, per Tre's rule (30 Nov). No hub change needed.
+- Tests (`source: "test"`) always get a fresh link.
+
+To allow re-watching after renewal instead, set `API_RENEW_AFTER_WATCH=true` in Railway.
+
+## GET /api/samples/&lt;request_id&gt;
+
+Where a client's link stands, for the tile's wording or before renewing. Same key.
+
+`{ "ok": true, "url": "…", "expires_at": "…", "state": "unopened" | "watching" | "watched" | "expired_unopened", "watched_at": "…", "renewable": false }`
+
+- `renewable: true` only for `expired_unopened` (or `watched` with `API_RENEW_AFTER_WATCH=true`).
+- `404` if Mimi has no sample for that `request_id` (or its first request).
+- Optional for the hub: when `state` is `watched`, the tile can say "You've watched your ad example. Ping the team to see it again" instead of opening the finished page.
 
 ## Rules
 

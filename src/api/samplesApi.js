@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { config } from "../config.js";
 import { getState, setState } from "../store.js";
 import { getSamples, samplesConfigured } from "../samples/library.js";
-import { createPreviewLink } from "../samples/links.js";
+import { createPreviewLink, peekLink } from "../samples/links.js";
 
 // Web API for the client profile's "See an ad example" button.
 //   POST /api/samples     { lead_type, client_name, client_ref, request_id, source }
@@ -82,6 +82,42 @@ function rateLimited() {
 }
 export const _resetRateLimit = () => recent.splice(0);
 
+// ---------- link state + renewals ----------
+
+// The hub renews an expired link by sending its first request_id plus "-r<date>".
+// All of a client's requests share that root.
+export const rootRequestId = (id) => String(id).replace(/(-r[^-]+)+$/, "");
+const tokenOf = (url) => String(url ?? "").split("/p/")[1] ?? "";
+
+/** Where a link stands: unopened, watching (inside the 2:30), watched, or expired_unopened. */
+export function linkState(record, now = Date.now()) {
+  const { link, status } = peekLink(tokenOf(record.url), now);
+  if (!link) return { state: "missing" };
+  const watchedAt = link.firstOpenedAt ? new Date(link.firstOpenedAt).toISOString() : undefined;
+  if (status.state === "unopened") return { state: "unopened" };
+  if (status.state === "open") return { state: "watching", watched_at: watchedAt };
+  return status.reason === "viewed" ? { state: "watched", watched_at: watchedAt } : { state: "expired_unopened" };
+}
+
+/** The client's latest earlier link with the same root request_id, or null. */
+function previousForRoot(root, records) {
+  return (
+    Object.entries(records)
+      .filter(([id, r]) => !r.test && rootRequestId(id) === root)
+      .sort(([, a], [, b]) => b.createdAt - a.createdAt)[0]?.[1] ?? null
+  );
+}
+
+const publicRecord = (r, extra = {}) => ({
+  ok: true,
+  url: r.url,
+  expires_at: r.expires_at,
+  watch_seconds: r.watch_seconds,
+  lead_type: r.lead_type,
+  ...(r.test && { test: true }),
+  ...extra,
+});
+
 // ---------- http helpers ----------
 
 function send(res, status, body, headers = {}) {
@@ -141,6 +177,18 @@ export async function handleApi(req, res, { onSampleCreated } = {}) {
     return send(res, 200, { ok: true, lead_types: leadTypes(samples).map((t) => t.word), watch_seconds: config.previewSeconds });
   }
 
+  // GET /api/samples/<request_id>: where that client's link stands (for the tile's wording, or before renewing).
+  const statusMatch = url.pathname.match(/^\/api\/samples\/([^/]{1,100})$/);
+  if (statusMatch) {
+    if (req.method !== "GET") return send(res, 405, { ok: false, error: "method_not_allowed" }, { Allow: "GET" });
+    const id = decodeURIComponent(statusMatch[1]);
+    const records = loadRequests();
+    const record = records[id] ?? previousForRoot(rootRequestId(id), records);
+    if (!record) return send(res, 404, { ok: false, error: "not_found", message: "No sample for that request_id." });
+    const st = linkState(record);
+    return send(res, 200, publicRecord(record, { ...st, renewable: st.state === "expired_unopened" || (config.apiRenewAfterWatch && st.state === "watched") }));
+  }
+
   if (url.pathname !== "/api/samples") return send(res, 404, { ok: false, error: "not_found" });
   if (req.method !== "POST") return send(res, 405, { ok: false, error: "method_not_allowed" }, { Allow: "POST" });
 
@@ -162,9 +210,21 @@ export async function handleApi(req, res, { onSampleCreated } = {}) {
   }
 
   // Same request_id → same link, never a second sample.
-  const existing = loadRequests()[requestId];
-  if (existing) {
-    return send(res, 200, { ok: true, url: existing.url, expires_at: existing.expires_at, watch_seconds: existing.watch_seconds, lead_type: existing.lead_type, repeat: true, ...(existing.test && { test: true }) });
+  const records = loadRequests();
+  const existing = records[requestId];
+  if (existing) return send(res, 200, publicRecord(existing, { repeat: true }));
+
+  // One viewing per client: a renewal after they already opened their link returns that
+  // finished link (its page says "thanks for watching, contact your rep"), not a fresh one.
+  const isTestSource = source.toLowerCase() === "test";
+  const previous = isTestSource ? null : previousForRoot(rootRequestId(requestId), records);
+  if (previous && !config.apiRenewAfterWatch) {
+    const st = linkState(previous);
+    if (st.state === "watched" || st.state === "watching") {
+      saveRequest(requestId, { ...previous, createdAt: Date.now() });
+      console.log(`API renewal ${requestId}: client already watched; returning their finished link.`);
+      return send(res, 200, publicRecord(previous, { ...st, already_watched: true }));
+    }
   }
 
   const samples = await getSamples();
