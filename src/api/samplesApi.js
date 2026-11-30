@@ -170,13 +170,21 @@ export async function handleApi(req, res, { onSampleCreated } = {}) {
   const samples = await getSamples();
   const sample = matchLeadType(leadType, samples);
   if (!sample) {
-    return send(res, 400, { ok: false, error: "unknown_lead_type", message: `"${leadType}" doesn't match one ad sample.`, lead_types: leadTypes(samples).map((t) => t.word) });
+    // The hub checks for the exact error text "unknown lead type"; code is the machine-friendly form.
+    return send(res, 400, {
+      ok: false,
+      error: "unknown lead type",
+      code: "unknown_lead_type",
+      message: `"${leadType}" doesn't match one ad sample.`,
+      lead_types: leadTypes(samples).map((t) => t.word),
+    });
   }
 
   const wait = rateLimited();
   if (wait) return send(res, 429, { ok: false, error: "rate_limited", message: "Too many requests. Try again shortly.", retry_after: wait }, { "Retry-After": String(wait) });
 
-  const test = Boolean(clientName) && clientName.toLowerCase() === config.apiTestClientName.toLowerCase();
+  // Tests (source "test", or the test client name) make real links that never count as a client's sample.
+  const test = source.toLowerCase() === "test" || (Boolean(clientName) && clientName.toLowerCase() === config.apiTestClientName.toLowerCase());
   const { url: link } = createPreviewLink(sample, { requestedBy: `Client profile (${source})${test ? " [test]" : ""}`, client: clientName || clientRef || null });
   const record = {
     url: link,

@@ -34,12 +34,12 @@ Content-Type: application/json
 - `200`: `{ "ok": true, "url": "https://…/p/…", "expires_at": "2026-11-25T18:00:00.000Z", "watch_seconds": 150, "lead_type": "vet plus" }`
   - A repeat of the same `request_id` adds `"repeat": true` (same url, no new sample).
   - The test name (below) adds `"test": true`.
-- `400`: `{ "ok": false, "error": "unknown_lead_type", "message": "…", "lead_types": ["vet plus", "vet widows", …] }`. Also `missing_request_id`, `missing_lead_type`, `client_ref_personal`, `bad_request`.
+- `400`: `{ "ok": false, "error": "unknown lead type", "code": "unknown_lead_type", "message": "…", "lead_types": ["vet plus", "vet widows", …] }`. Other 400 errors: `missing_request_id`, `missing_lead_type`, `client_ref_personal`, `bad_request`.
 - `401`: `{ "ok": false, "error": "unauthorized" }`: missing or wrong key.
 - `429`: `{ "ok": false, "error": "rate_limited", "retry_after": 12 }`, plus a `Retry-After` header (seconds). More than 30 new links in a minute.
 - `503`: `api_disabled` (key not set on Mimi's side) or `library_unavailable`.
 
-Vague words that match more than one sample (e.g. `vets`, `iul`, `mortgage protection`) return `400 unknown_lead_type` with the list. Map your order's lead type to one exact word.
+Vague words that match more than one sample (e.g. `vets`, `iul`, `mortgage protection`) return `400 unknown lead type` with the list. Map your order's lead type to one exact word.
 
 ## GET /api/lead-types
 
@@ -49,7 +49,11 @@ The words come from the ad sample sheet's **Sample Name** column, minus the "Tex
 
 ## Test name
 
-Use **`Test Client`** as `client_name` to try the flow. It creates a real, working link flagged `"test": true`, so it never counts as a real client's free sample. (Change it with `API_TEST_CLIENT_NAME` in Railway.)
+Send **`"source": "test"`**, or use **`Test Client`** as `client_name`, to try the flow. Either creates a real, working link flagged `"test": true`, so it never counts as a real client's free sample. (The test name can be changed with `API_TEST_CLIENT_NAME` in Railway.)
+
+## Renewing expired links
+
+The profile keeps a client's first link. A link expires 7 days after it's made if nobody opens it (`expires_at`), and its 2 min 30 sec of viewing ends 2½ minutes after Watch. To renew it, the hub sends a **new** `request_id` (e.g. the old one plus `-r<date>`) once `expires_at` has passed, and Mimi makes a fresh link. Repeating the old `request_id` keeps returning the old link.
 
 ## Rules
 

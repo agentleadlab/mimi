@@ -83,7 +83,8 @@ test("matches short forms; vague or unknown lead types get the valid list", asyn
   assert.equal(v1.json.lead_type, "vet plus");
   const vague = await call("/api/samples", { body: { lead_type: "vets", client_name: "A B", request_id: "req-4" } });
   assert.equal(vague.status, 400);
-  assert.equal(vague.json.error, "unknown_lead_type");
+  assert.equal(vague.json.error, "unknown lead type");
+  assert.equal(vague.json.code, "unknown_lead_type");
   assert.ok(vague.json.lead_types.includes("vet widows"));
 });
 
@@ -93,6 +94,11 @@ test("validates input and never accepts personal data as client_ref", async () =
   assert.equal((await call("/api/samples", { body: { lead_type: "vet plus", request_id: "y", client_ref: "+1 917 232 0096" } })).json.error, "client_ref_personal");
   assert.equal((await call("/api/samples", { body: { lead_type: "vet plus", request_id: "z", client_ref: "a@b.com" } })).json.error, "client_ref_personal");
   assert.equal((await call("/api/samples", { method: "GET" })).status, 405);
+});
+
+test("source \"test\" is flagged as a test too", async () => {
+  const r = await call("/api/samples", { body: { lead_type: "vet plus", client_name: "Jordan Ellis", request_id: "req-src-test", source: "test" } });
+  assert.equal(r.json.test, true);
 });
 
 test("the test name is flagged as a test", async () => {
