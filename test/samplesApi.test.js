@@ -143,3 +143,14 @@ test("one viewing per client: renewals after watching return the finished link; 
 
   assert.equal((await call("/api/samples/nope", { method: "GET" })).status, 404);
 });
+
+test("merged samples: a more specific word falls back to the one sample that fits", () => {
+  const S = (name) => ({ name, vertical: "x", loomId: "a".repeat(32), tags: [] });
+  const merged = [S("Text-Verified Mortgage Protection"), S("Text-Verified VET PLUS"), S("Text-Verified IUL Standard"), S("Text-Verified IUL Plus")];
+  assert.equal(api.matchLeadType("mortgage protection standard", merged).name, "Text-Verified Mortgage Protection");
+  assert.equal(api.matchLeadType("mortgage protection plus", merged).name, "Text-Verified Mortgage Protection");
+  assert.equal(api.matchLeadType("vet plus 2.0", merged).name, "Text-Verified VET PLUS");
+  assert.equal(api.matchLeadType("iul", merged), null); // still ambiguous: two IUL samples
+  assert.equal(api.matchLeadType("iul standard", merged).name, "Text-Verified IUL Standard");
+  assert.equal(api.matchLeadType("blue collar", merged), null);
+});

@@ -55,11 +55,21 @@ export function matchLeadType(requested, samples) {
     .split(" ")
     .map((w) => ALIASES[w] ?? w)
     .join(" ");
-  const exact =
-    types.find((t) => t.word === q) ??
-    types.find((t) => norm(t.sample.name) === norm(requested)) ??
-    types.find((t) => loose(t.word) === loose(q));
-  return exact?.sample ?? null;
+  const find = (w) =>
+    types.find((t) => t.word === w) ??
+    types.find((t) => norm(t.sample.name) === norm(w)) ??
+    types.find((t) => loose(t.word) === loose(w));
+  const exact = find(q);
+  if (exact) return exact.sample;
+  // Fallback for merged samples: drop trailing words ("mortgage protection standard" →
+  // "mortgage protection") and use the match only if exactly one sample has that word.
+  const words = q.split(" ");
+  for (let n = words.length - 1; n >= 2; n--) {
+    const base = words.slice(0, n).join(" ");
+    const hits = types.filter((t) => t.word === base || loose(t.word) === loose(base));
+    if (hits.length === 1) return hits[0].sample;
+  }
+  return null;
 }
 
 // ---------- idempotency + rate limit ----------

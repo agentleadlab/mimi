@@ -39,7 +39,7 @@ Content-Type: application/json
 - `429`: `{ "ok": false, "error": "rate_limited", "retry_after": 12 }`, plus a `Retry-After` header (seconds). More than 30 new links in a minute.
 - `503`: `api_disabled` (key not set on Mimi's side) or `library_unavailable`.
 
-Vague words that match more than one sample (e.g. `vets`, `iul`, `mortgage protection`) return `400 unknown lead type` with the list. Map your order's lead type to one exact word.
+If a word is more specific than any sample (e.g. `mortgage protection standard` when the library has one "Text-Verified Mortgage Protection"), Mimi drops the extra words and uses the sample if exactly one fits. So merging samples in the sheet doesn't break the hub. Vague words that match more than one sample (e.g. `vets`, `iul`, `mortgage protection`) return `400 unknown lead type` with the list. Map your order's lead type to one exact word.
 
 ## GET /api/lead-types
 
