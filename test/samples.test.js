@@ -214,3 +214,10 @@ test("recognizes Loom links in their various forms", () => {
     assert.equal(lib.loomVideoId(bad), null, bad);
   }
 });
+
+test("a vertical written like a product name groups without the Text-Verified prefix", () => {
+  const csv = "Sample Name,Vertical,Loom Link\nText-Verified Mortgage Protection,Text-Verified Mortgage Protection,https://www.loom.com/share/6f1b5d1fd48846cd8d640f5aba811408\n";
+  const [s] = lib.rowsToSamples(lib.parseCsv(csv));
+  assert.equal(s.vertical, "Mortgage Protection");
+  assert.equal(s.name, "Text-Verified Mortgage Protection");
+});

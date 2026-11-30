@@ -87,7 +87,8 @@ export function rowsToSamples(rows) {
   return body
     .map((r) => ({
       name: norm(r[idx.name]),
-      vertical: norm(r[idx.vertical]),
+      // A lead type group, not a product name: "Text-Verified Mortgage Protection" groups as "Mortgage Protection".
+      vertical: norm(r[idx.vertical]).replace(/^text[\s-]*verified\s+/i, ""),
       campaign: norm(r[idx.campaign]),
       dateAdded: norm(r[idx.date]),
       loomUrl: norm(r[idx.loom]),
