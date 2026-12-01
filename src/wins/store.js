@@ -76,7 +76,7 @@ function totals(wins, label) {
   }
   const leaders = [...byAgent.values()]
     .sort((a, b) => b.ap - a.ap)
-    .slice(0, 5)
+    .slice(0, 10)
     .map((a) => ({ ...a, ap: Math.round(a.ap * 100) / 100 }));
   const biggest = wins.reduce((best, w) => (!best || w.ap > best.ap ? w : best), null);
   return {

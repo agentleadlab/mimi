@@ -13,8 +13,8 @@ block), Webflow (Embed element), or any page builder.
 The widget picks its layout from the space it gets:
 
 - **Wide (820 px and up, tuned for 1181 × 728):** header with today's date, the three stats tiles,
-  the win feed with each agent's MTD, and a sidebar with the Top Agents leaderboard (top 5 by AP,
-  with win counts and bars) and the Biggest Win of the day.
+  the win feed with each agent's MTD, and a sidebar with the Top Agents leaderboard (as many of
+  the top 10 by AP as fit, with win counts and bars) and the Biggest Win of the day.
 - **Compact (phones, narrow columns, 420 × 600):** header, stats, feed.
 
 ```html
@@ -71,7 +71,7 @@ show up. Wins are kept (last 500) in her state file on the `/data` volume.
 | `GET /wins/embed` | Embed codes + preview |
 
 Each win: `{ id, agent, avatar, carrier, leadType, ap, agentMTD, timestamp }`. `stats` also has
-`leaders` (top 5: `{ agent, avatar, ap, count }`) and `biggest` (a win).
+`leaders` (top 10: `{ agent, avatar, ap, count }`) and `biggest` (a win).
 
 `stats` covers today (midnight in `WINS_TIMEZONE`, `label: "today"`); before the first win of
 the day it covers the last 7 days instead (`label: "week"`, tiles read "Wins This Week" /
