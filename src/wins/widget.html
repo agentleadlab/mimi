@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ring the Bell</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --card: #141418;
+    --border: #1e1e24;
+    --green: #22c55e;
+    --text: #e8e8ec;
+    --muted: #7a7a86;
+    --pill: #1b1b21;
+    --ease: cubic-bezier(.16, 1, .3, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); }
+  body {
+    color: var(--text);
+    font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  .widget {
+    display: flex; flex-direction: column;
+    height: 100vh; max-width: 420px; margin: 0 auto;
+    background: var(--bg);
+  }
+
+  /* Header */
+  .head {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px 16px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .bell {
+    flex: none; width: 36px; height: 36px; border-radius: 10px;
+    display: grid; place-items: center;
+    background: rgba(34, 197, 94, .1); color: var(--green);
+    border: 1px solid rgba(34, 197, 94, .22);
+  }
+  .bell svg { width: 19px; height: 19px; transform-origin: 50% 15%; }
+  .bell.ring svg { animation: ring .9s var(--ease); }
+  .titles { min-width: 0; flex: 1; }
+  .title { font-size: 16px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
+  .sub { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .live {
+    flex: none; display: inline-flex; align-items: center; gap: 7px;
+    padding: 5px 10px 5px 9px; border-radius: 999px;
+    font-size: 11px; font-weight: 700; letter-spacing: .08em;
+    color: var(--green); background: rgba(34, 197, 94, .1);
+    border: 1px solid rgba(34, 197, 94, .25);
+  }
+  .live .dot { position: relative; width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
+  .live .dot::after {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: var(--green); animation: pulse 1.8s ease-out infinite;
+  }
+  .live.demo { color: var(--muted); background: var(--pill); border-color: var(--border); }
+  .live.demo .dot { background: var(--muted); }
+  .live.demo .dot::after { display: none; }
+
+  /* Stats */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 16px; }
+  .tile {
+    min-width: 0; padding: 10px 11px; border-radius: 10px;
+    background: var(--card); border: 1px solid var(--border);
+    transition: border-color .6s, box-shadow .6s;
+  }
+  .tile.bump { border-color: rgba(34, 197, 94, .4); box-shadow: 0 0 14px rgba(34, 197, 94, .12); }
+  .tile .k { font-size: 10.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .v {
+    margin-top: 4px; font-size: 19px; font-weight: 700; letter-spacing: -.02em;
+    font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .tile .v.money { color: var(--green); }
+
+  /* Feed */
+  .feed { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+  .list { list-style: none; padding: 2px 16px 0; }
+  .feed::after {
+    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 110px;
+    background: linear-gradient(to bottom, rgba(10, 10, 12, 0), var(--bg) 92%);
+    pointer-events: none;
+  }
+  /* Each card sits in a slot that grows open, so the list glides down instead of jumping. */
+  .slot { display: grid; grid-template-rows: 1fr; }
+  .slot > .inner { min-height: 0; overflow: hidden; padding-bottom: 8px; }
+  .slot.enter { animation: open .5s var(--ease) both; }
+  .slot.enter .card { animation: slideIn .5s var(--ease) both; }
+  .card {
+    position: relative; overflow: hidden;
+    padding: 11px 12px 11px 15px; border-radius: 10px;
+    background: var(--card); border: 1px solid var(--border);
+    transition: border-color .8s, box-shadow .8s;
+  }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--green); }
+  .card.newest { border-color: rgba(34, 197, 94, .45); box-shadow: 0 0 0 1px rgba(34, 197, 94, .12), 0 0 22px rgba(34, 197, 94, .14); }
+  .row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .row + .row { margin-top: 9px; }
+  .avatar {
+    flex: none; width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 11.5px; font-weight: 700; color: #fff; letter-spacing: .02em;
+  }
+  .name { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .time { flex: none; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tags { flex: 1; min-width: 0; display: flex; gap: 6px; overflow: hidden; }
+  .tag {
+    min-width: 0; flex: 0 1 auto; padding: 3px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 500; color: var(--muted);
+    background: var(--pill); border: 1px solid var(--border);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .ap { flex: none; font-size: 18px; font-weight: 800; color: var(--green); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .empty { padding: 36px 24px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+  .foot {
+    padding: 10px 16px 12px; text-align: center;
+    font-size: 11px; color: var(--muted); letter-spacing: .02em;
+    border-top: 1px solid var(--border);
+  }
+  .foot b { color: var(--text); font-weight: 600; }
+
+  @keyframes open { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(-14px) scale(.94); } to { opacity: 1; transform: none; } }
+  @keyframes pulse { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(3); opacity: 0; } }
+  @keyframes ring {
+    0%, 100% { transform: rotate(0); } 15% { transform: rotate(16deg); } 30% { transform: rotate(-14deg); }
+    45% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); }
+  }
+  @media (max-width: 360px) {
+    .stats { gap: 6px; padding: 10px 12px; }
+    .list { padding: 2px 12px 0; }
+    .head { padding: 14px 12px 12px; }
+    .tile .v { font-size: 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="widget">
+  <header class="head">
+    <div class="bell" id="bell" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>
+      </svg>
+    </div>
+    <div class="titles">
+      <div class="title">Ring the Bell</div>
+      <div class="sub">Agent Wins · Live Feed</div>
+    </div>
+    <div class="live" id="badge"><span class="dot"></span><span id="badgeText">LIVE</span></div>
+  </header>
+
+  <section class="stats" aria-label="Totals">
+    <div class="tile" id="tCount"><div class="k" id="kCount">Wins Today</div><div class="v" id="vCount">0</div></div>
+    <div class="tile" id="tAp"><div class="k" id="kAp">Total AP</div><div class="v money" id="vAp">$0</div></div>
+    <div class="tile" id="tTop"><div class="k">Top Agent</div><div class="v" id="vTop">—</div></div>
+  </section>
+
+  <main class="feed" aria-live="polite">
+    <ul class="list" id="list"></ul>
+  </main>
+
+  <footer class="foot">Powered by <b>__POWERED_BY__</b></footer>
+</div>
+
+<script>
+(() => {
+  const MAX_CARDS = 12;          // older cards leave the DOM as new ones push in
+  const POLL_MS = 45000;         // backup to the live stream
+  const IDLE_AFTER_MS = 60 * 60 * 1000;
+  const CYCLE_MS = 5000;         // replay speed when no win has come in for an hour
+  const POOL = 15;               // how many recent wins the replay loops through
+  const params = new URLSearchParams(location.search);
+  const DEMO = params.has("demo");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const $ = (id) => document.getElementById(id);
+  const list = $("list");
+  const cards = new Map();       // win id -> slot element
+  const lastShown = new Map();   // win id -> when the replay last showed it
+  let wins = [];                 // newest first, from the server
+  let latestAt = 0;
+  let clockSkew = 0;             // server time - browser time
+  let first = true;
+  const shownStats = { count: 0, ap: 0 };
+
+  // ---------- formatting ----------
+  const money = (n) => "$" + Math.round(n).toLocaleString("en-US");
+  const initials = (name) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
+  const COLORS = ["#16a34a", "#2563eb", "#9333ea", "#db2777", "#ea580c", "#0891b2", "#ca8a04", "#4f46e5", "#0d9488", "#dc2626"];
+  const colorFor = (name) => {
+    let h = 0;
+    for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+    return COLORS[h % COLORS.length];
+  };
+  const now = () => Date.now() + clockSkew;
+  function ago(iso) {
+    const s = Math.max(0, (now() - Date.parse(iso)) / 1000);
+    if (s < 45) return "Just now";
+    if (s < 3600) return Math.max(1, Math.round(s / 60)) + "m ago";
+    if (s < 86400) return Math.round(s / 3600) + "h ago";
+    if (s < 7 * 86400) return Math.round(s / 86400) + "d ago";
+    return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+  }
+  const el = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+
+  // ---------- cards ----------
+  function fill(slot, win) {
+    slot.dataset.ts = win.timestamp;
+    slot.dataset.sig = JSON.stringify([win.agent, win.carrier, win.leadType, win.ap]);
+    const card = el("div", "card");
+    const top = el("div", "row");
+    const av = el("div", "avatar", initials(win.agent));
+    av.style.background = colorFor(win.agent);
+    top.append(av, el("div", "name", win.agent), el("div", "time", ago(win.timestamp)));
+    const bottom = el("div", "row");
+    const tags = el("div", "tags");
+    if (win.carrier) tags.append(el("span", "tag", win.carrier));
+    if (win.leadType) tags.append(el("span", "tag", win.leadType));
+    bottom.append(tags, el("div", "ap", money(win.ap)));
+    card.append(top, bottom);
+    card.setAttribute("aria-label", `${win.agent} won ${money(win.ap)}${win.carrier ? " with " + win.carrier : ""}`);
+    const inner = slot.firstChild ?? slot.appendChild(el("div", "inner"));
+    inner.replaceChildren(card);
+  }
+
+  function makeSlot(win) {
+    const slot = el("li", "slot");
+    fill(slot, win);
+    return slot;
+  }
+
+  function markNewest() {
+    list.querySelectorAll(".card.newest").forEach((c) => c.classList.remove("newest"));
+    list.firstElementChild?.querySelector(".card")?.classList.add("newest");
+  }
+
+  function trim() {
+    while (list.children.length > MAX_CARDS) {
+      const last = list.lastElementChild;
+      for (const [id, s] of cards) if (s === last) cards.delete(id);
+      last.remove();
+    }
+  }
+
+  /** Put a win at the top of the feed, sliding in. */
+  function pushTop(win, { animate = true } = {}) {
+    const old = cards.get(win.id);
+    if (old) old.remove();
+    const slot = makeSlot(win);
+    if (animate && !reduced) {
+      slot.classList.add("enter");
+      slot.addEventListener("animationend", () => slot.classList.remove("enter"), { once: true });
+    }
+    list.prepend(slot);
+    cards.set(win.id, slot);
+    lastShown.set(win.id, Date.now());
+    trim();
+    markNewest();
+    if (animate) ringBell();
+  }
+
+  function ringBell() {
+    if (reduced) return;
+    const b = $("bell");
+    b.classList.remove("ring");
+    void b.offsetWidth;
+    b.classList.add("ring");
+  }
+
+  function showEmpty() {
+    if (list.children.length) return;
+    const li = el("li", "empty", "Waiting for the next win… 🔔");
+    li.id = "empty";
+    list.append(li);
+  }
+
+  // ---------- stats ----------
+  function tween(from, to, ms, draw) {
+    if (reduced || from === to) return draw(to);
+    const start = performance.now();
+    const step = (t) => {
+      const p = Math.min(1, (t - start) / ms);
+      draw(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  function bump(tile) {
+    if (reduced) return;
+    tile.classList.add("bump");
+    setTimeout(() => tile.classList.remove("bump"), 1400);
+  }
+
+  function setStats(stats, animate) {
+    const week = stats.label === "week";
+    $("kCount").textContent = week ? "Wins This Week" : "Wins Today";
+    $("kAp").textContent = week ? "AP This Week" : "Total AP";
+    const ms = animate ? 900 : 0;
+    if (stats.count !== shownStats.count) {
+      if (animate && stats.count > shownStats.count) bump($("tCount"));
+      tween(shownStats.count, stats.count, ms, (v) => ($("vCount").textContent = Math.round(v).toLocaleString("en-US")));
+    }
+    if (stats.ap !== shownStats.ap) {
+      if (animate && stats.ap > shownStats.ap) bump($("tAp"));
+      tween(shownStats.ap, stats.ap, ms, (v) => ($("vAp").textContent = money(v)));
+    }
+    const top = stats.topAgent || "—";
+    if ($("vTop").textContent !== top) {
+      if (animate) bump($("tTop"));
+      $("vTop").textContent = top;
+    }
+    shownStats.count = stats.count;
+    shownStats.ap = stats.ap;
+  }
+
+  // ---------- data ----------
+  function apply(data) {
+    if (data.serverTime) clockSkew = Date.parse(data.serverTime) - Date.now();
+    wins = (data.wins || []).slice();
+    latestAt = data.latestAt ? Date.parse(data.latestAt) : 0;
+    const ids = new Set(wins.map((w) => w.id));
+
+    // Deleted in Discord: take them off.
+    for (const [id, slot] of cards) if (!ids.has(id)) { slot.remove(); cards.delete(id); }
+    // Edited in Discord: refresh in place.
+    for (const w of wins) {
+      const slot = cards.get(w.id);
+      if (slot && slot.dataset.sig !== JSON.stringify([w.agent, w.carrier, w.leadType, w.ap])) {
+        const wasNewest = slot.querySelector(".newest");
+        fill(slot, w);
+        if (wasNewest) markNewest();
+      }
+    }
+
+    if (wins.length) $("empty")?.remove();
+    if (first) {
+      // First load: lay out the newest wins, oldest at the bottom, with no fanfare.
+      wins.slice(0, MAX_CARDS).reverse().forEach((w) => pushTop(w, { animate: false }));
+      setStats(data.stats, false);
+      first = false;
+    } else {
+      // Anything newer than what's on screen slides in, oldest first, one after another.
+      const topTs = Math.max(0, ...[...cards.values()].map((s) => Date.parse(s.dataset.ts)));
+      const fresh = wins.filter((w) => !cards.has(w.id) && Date.parse(w.timestamp) > topTs).reverse();
+      fresh.forEach((w, i) => setTimeout(() => pushTop(w), i * 700));
+      setTimeout(() => setStats(data.stats, true), fresh.length ? 250 : 0);
+    }
+    if (!wins.length) showEmpty();
+  }
+
+  async function poll() {
+    try {
+      const res = await fetch("/wins/api?limit=20", { cache: "no-store" });
+      if (res.ok) apply(await res.json());
+    } catch {}
+  }
+
+  // ---------- idle replay ----------
+  // No win for an hour: loop the most recent wins back through the top so the feed keeps moving.
+  // Cards keep their real "2h ago" times.
+  function cycle() {
+    if (document.hidden || !wins.length) return;
+    if (now() - latestAt < IDLE_AFTER_MS) return;
+    const pool = wins.slice(0, POOL);
+    if (pool.length < 2) return;
+    const topId = [...cards].find(([, s]) => s === list.firstElementChild)?.[0];
+    const offscreen = pool.filter((w) => !cards.has(w.id));
+    let next;
+    if (offscreen.length) {
+      next = offscreen.sort((a, b) => (lastShown.get(a.id) || 0) - (lastShown.get(b.id) || 0))[0];
+    } else {
+      const bottom = list.lastElementChild;
+      next = pool.find((w) => cards.get(w.id) === bottom);
+    }
+    if (next && next.id !== topId) pushTop(next);
+  }
+
+  // ---------- time labels ----------
+  function tick() {
+    for (const slot of cards.values()) {
+      const t = slot.querySelector(".time");
+      if (t) t.textContent = ago(slot.dataset.ts);
+    }
+  }
+
+  // ---------- demo (preview only, badge says DEMO) ----------
+  function demo() {
+    $("badge").classList.add("demo");
+    $("badgeText").textContent = "DEMO";
+    const names = ["Jordan Avery", "Casey Morgan", "Riley Brooks", "Taylor Quinn", "Drew Parker", "Morgan Ellis", "Jamie Reyes", "Alex Carter"];
+    const carriers = ["Mutual of Omaha", "American Amicable", "Foresters", "Baltimore Life", "Aetna", "Corebridge"];
+    const leads = ["Text Verified VET +", "FEX Live Transfer", "MP Aged Internet", "Text Verified FEX"];
+    const pick = (a) => a[Math.floor(Math.random() * a.length)];
+    let n = 0;
+    const make = (minsAgo) => ({
+      id: "demo" + n++, agent: pick(names), carrier: pick(carriers), leadType: pick(leads),
+      ap: Math.round(600 + Math.random() * 2400), timestamp: new Date(Date.now() - minsAgo * 60000).toISOString(),
+    });
+    let demoWins = Array.from({ length: 9 }, (_, i) => make(4 + i * 17));
+    const send = () => {
+      const byAgent = {};
+      demoWins.forEach((w) => (byAgent[w.agent] = (byAgent[w.agent] || 0) + w.ap));
+      const top = Object.entries(byAgent).sort((a, b) => b[1] - a[1])[0];
+      apply({
+        wins: demoWins.slice(0, 20), latestAt: demoWins[0].timestamp, serverTime: new Date().toISOString(),
+        stats: { label: "today", count: demoWins.length, ap: demoWins.reduce((s, w) => s + w.ap, 0), topAgent: top[0].split(" ")[0] },
+      });
+    };
+    send();
+    setInterval(() => { demoWins = [make(0), ...demoWins].slice(0, 40); send(); }, 6000);
+  }
+
+  // ---------- start ----------
+  setInterval(tick, 20000);
+  if (DEMO) return demo();
+  poll();
+  setInterval(poll, POLL_MS);
+  setInterval(cycle, CYCLE_MS);
+  document.addEventListener("visibilitychange", () => !document.hidden && poll());
+  if ("EventSource" in window) {
+    const es = new EventSource("/wins/stream");
+    es.onmessage = (e) => { try { apply(JSON.parse(e.data)); } catch {} };
+  }
+})();
+</script>
+</body>
+</html>
