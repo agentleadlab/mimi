@@ -67,13 +67,25 @@ function dayOf(date, timeZone) {
 
 function totals(wins, label) {
   const byAgent = new Map();
-  for (const w of wins) byAgent.set(w.agent, (byAgent.get(w.agent) ?? 0) + w.ap);
-  const [top] = [...byAgent].sort((a, b) => b[1] - a[1]);
+  for (const w of wins) {
+    const a = byAgent.get(w.agent) ?? { agent: w.agent, avatar: null, ap: 0, count: 0 };
+    a.ap += w.ap;
+    a.count++;
+    a.avatar ??= w.avatar ?? null; // wins are newest first, so this is their latest picture
+    byAgent.set(w.agent, a);
+  }
+  const leaders = [...byAgent.values()]
+    .sort((a, b) => b.ap - a.ap)
+    .slice(0, 5)
+    .map((a) => ({ ...a, ap: Math.round(a.ap * 100) / 100 }));
+  const biggest = wins.reduce((best, w) => (!best || w.ap > best.ap ? w : best), null);
   return {
     label,
     count: wins.length,
     ap: Math.round(wins.reduce((s, w) => s + w.ap, 0) * 100) / 100,
-    topAgent: top ? top[0].split(" ")[0] : null,
+    topAgent: leaders[0] ? leaders[0].agent.split(" ")[0] : null,
+    leaders,
+    biggest,
   };
 }
 

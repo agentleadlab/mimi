@@ -1,3 +1,5 @@
+import { cleanAgentName, cleanCarrier, cleanLeadType } from "./clean.js";
+
 // Turns a "NEW WIN 🔔" post from the Ring the Bell channel into a structured win.
 //
 //   NEW WIN 🔔
@@ -16,11 +18,7 @@ export function parseMoney(text) {
 /** Drop Discord markdown (bold, underline, italics, strikethrough, headings, quotes) from one line. */
 const plain = (line) => line.replace(/[*_~`]+/g, "").replace(/^\s*(?:#{1,3}|>{1,3}|-#)\s+/, "").trim();
 
-/** "Sawyer Wetzel/ American First" → "Sawyer Wetzel" (the part after / or | is the agency). */
-export function cleanAgentName(name) {
-  const first = String(name ?? "").replace(/^@/, "").split(/\s*[/|]\s*/)[0];
-  return first.replace(/\s+/g, " ").trim();
-}
+export { cleanAgentName } from "./clean.js";
 
 /** All the text in a message: its content plus any embed (title, description, fields). */
 export function messageText(message) {
@@ -41,18 +39,33 @@ function field(lines, label) {
   return null;
 }
 
-/** The agent's display name: the @mention in the post, a typed "@Name" line, or whoever posted it. */
-function agentName(message, text, lines) {
+/** Their Discord profile picture (server picture first), or null when they still have the default one. */
+function avatarOf(member, user) {
+  const opts = { extension: "webp", size: 128 };
+  try {
+    if (member?.avatar && member.avatarURL) return member.avatarURL(opts);
+    if (user?.avatar && user.avatarURL) return user.avatarURL(opts);
+  } catch {}
+  return null;
+}
+
+/** The agent: the @mention in the post, a typed "@Name" line, or whoever posted it. */
+function agentOf(message, text, lines) {
   const id = text.match(/<@!?(\d{15,25})>/)?.[1];
   if (id) {
     const member = message.mentions?.members?.get?.(id);
-    const user = message.mentions?.users?.get?.(id);
+    const user = member?.user ?? message.mentions?.users?.get?.(id);
     const name = member?.displayName ?? user?.globalName ?? user?.username;
-    if (name) return name;
+    if (name) return { name, avatar: avatarOf(member, user) };
   }
   const typed = lines.find((l) => /^@\S/.test(l));
-  if (typed) return typed.slice(1);
-  return message.member?.displayName ?? message.author?.globalName ?? message.author?.username ?? null;
+  if (typed) return { name: typed.slice(1), avatar: null };
+  // Posted by a person (not an app/webhook): use their picture too.
+  const person = !message.author?.bot && !message.webhookId;
+  return {
+    name: message.member?.displayName ?? message.author?.globalName ?? message.author?.username ?? null,
+    avatar: person ? avatarOf(message.member, message.author) : null,
+  };
 }
 
 /**
@@ -68,12 +81,14 @@ export function parseWin(message) {
   if (ap === null || ap <= 0 || !(isWin || carrier)) return null;
 
   const mtd = field(lines, "(?:agent\\s+)?mtd");
+  const agent = agentOf(message, text, lines);
   const created = message.createdAt instanceof Date ? message.createdAt : new Date(message.createdTimestamp ?? message.createdAt ?? Date.now());
   return {
     id: String(message.id),
-    agent: cleanAgentName(agentName(message, text, lines)) || "An agent",
-    carrier: carrier ?? null,
-    leadType: field(lines, "lead\\s*type") ?? null,
+    agent: cleanAgentName(agent.name) || "An agent",
+    avatar: agent.avatar,
+    carrier: cleanCarrier(carrier),
+    leadType: cleanLeadType(field(lines, "lead\\s*type")),
     ap,
     agentMTD: mtd ? parseMoney(mtd) : null,
     timestamp: created.toISOString(),
