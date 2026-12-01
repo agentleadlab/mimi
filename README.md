@@ -206,7 +206,7 @@ This stops casual forwarding, but it isn't DRM: a determined viewer could still 
 
 ### Ring the Bell live wins widget
 
-Mimi reads every `NEW WIN 🔔` post in the Ring the Bell channel (agent, carrier, lead type, AP, agent MTD, time) and serves a live, embeddable feed for the landing page. Open **`<your Railway URL>/wins/embed`** for copy-paste embed codes and a preview. Mimi has to be a member of that server with View Channel + Read Message History there. Details: [`docs/wins-widget.md`](docs/wins-widget.md).
+Mimi reads every `NEW WIN 🔔` post in the Ring the Bell channel (agent and their profile picture, carrier, lead type, AP, agent MTD, time), tidies names and carriers, and serves a live, embeddable feed for the landing page: a wide board with a leaderboard (1181 × 728) or a compact column on phones. Open **`<your Railway URL>/wins/embed`** for copy-paste embed codes and a preview. Mimi has to be a member of that server with View Channel + Read Message History there. Details: [`docs/wins-widget.md`](docs/wins-widget.md).
 
 ## Hosting
 

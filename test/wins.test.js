@@ -40,6 +40,7 @@ test("parses the Ring the Bell post format", () => {
   assert.deepEqual(win, {
     id: "111",
     agent: "Sawyer Wetzel",
+    avatar: null,
     carrier: "Baltimore Life",
     leadType: "Text Verified VET +",
     ap: 1220,
@@ -70,6 +71,58 @@ test("falls back to a typed @name or the poster, and reads embeds", () => {
   assert.equal(embed.ap, 900);
 });
 
+test("cleans names and carriers for the public widget", async () => {
+  const { cleanAgentName: name, cleanCarrier: carrier } = await import("../src/wins/clean.js");
+  const names = {
+    "seth moler": "Seth Moler",
+    HUNTER: "Hunter",
+    TV: "TV",
+    "Payley Hendrickson👑": "Payley Hendrickson",
+    "Aidan Moskovitz🇵🇱": "Aidan Moskovitz",
+    "Jordan Gaines 🅿": "Jordan Gaines",
+    "Eman.Nazco": "Eman Nazco",
+    "Chris Nguyen I Wolfpack": "Chris Nguyen",
+    "Sawyer Wetzel/ American First": "Sawyer Wetzel",
+    "DeShawn McDonald": "DeShawn McDonald",
+    "o'neil-SMITH jr.": "O'Neil-Smith Jr.",
+  };
+  for (const [raw, want] of Object.entries(names)) assert.equal(name(raw), want, raw);
+  const carriers = {
+    moo: "Mutual of Omaha",
+    "Mutual Of Omaha": "Mutual of Omaha",
+    Forresters: "Foresters",
+    Trans: "Transamerica",
+    GL: "Globe Life",
+    INSTABRAIN: "InstaBrain",
+    "NLG Flex-Life": "National Life Group",
+    "some new carrier": "Some New Carrier",
+    GTL: "Guarantee Trust Life",
+  };
+  for (const [raw, want] of Object.entries(carriers)) assert.equal(carrier(raw), want, raw);
+});
+
+test("keeps the agent's Discord picture, not the default one", () => {
+  const withPic = parse.parseWin({
+    id: "9",
+    content: "NEW WIN 🔔\n<@555555555555555555>\nCarrier: moo\nAP: $500",
+    mentions: {
+      members: new Map([["555555555555555555", { displayName: "seth moler", avatar: null, user: { avatar: "abc", avatarURL: () => "https://cdn.discordapp.com/avatars/5/abc.webp?size=128" } }]]),
+      users: new Map(),
+    },
+    createdAt: new Date(),
+  });
+  assert.equal(withPic.agent, "Seth Moler");
+  assert.equal(withPic.carrier, "Mutual of Omaha");
+  assert.equal(withPic.avatar, "https://cdn.discordapp.com/avatars/5/abc.webp?size=128");
+  const noPic = parse.parseWin({
+    id: "10",
+    content: "NEW WIN\n<@555555555555555555>\nCarrier: x\nAP: $5",
+    mentions: members("555555555555555555", "Jo"),
+    createdAt: new Date(),
+  });
+  assert.equal(noPic.avatar, null);
+});
+
 test("ignores chatter in the channel", () => {
   assert.equal(parse.parseWin({ id: "4", content: "Congrats!! 🔥", createdAt: new Date() }), null);
   assert.equal(parse.parseWin({ id: "5", content: "Who has the AP: report?", createdAt: new Date() }), null);
@@ -86,7 +139,12 @@ test("today's totals, top agent, and the 7-day fallback", () => {
   ]);
   const f = store.feed({ now });
   assert.deepEqual(f.wins.map((w) => w.id), ["a", "b", "c", "d"]);
-  assert.deepEqual(f.stats, { label: "today", count: 3, ap: 2620, topAgent: "Payley" });
+  assert.deepEqual(
+    { ...f.stats, leaders: undefined, biggest: undefined },
+    { label: "today", count: 3, ap: 2620, topAgent: "Payley", leaders: undefined, biggest: undefined },
+  );
+  assert.deepEqual(f.stats.leaders.map((l) => [l.agent, l.ap, l.count]), [["Payley Hendrickson", 1400, 2], ["Sawyer Wetzel", 1220, 1]]);
+  assert.equal(f.stats.biggest.id, "a");
 
   const tomorrow = store.feed({ now: new Date("2026-12-02T14:00:00Z") });
   assert.equal(tomorrow.stats.label, "week");
@@ -115,6 +173,7 @@ test("serves the API, widget and embed codes", async () => {
   const js = await (await fetch(`${base}/wins/embed.js`)).text();
   assert.match(js, /https:\/\/mimi\.example\/wins/);
   const codes = widget.embedCodes("https://mimi.example");
+  assert.match(codes.wide, /height="728"[^>]*max-width:1181px/);
   assert.match(codes.iframe, /^<iframe src="https:\/\/mimi\.example\/wins"/);
   assert.equal((await fetch(`${base}/wins/nope`)).status, 404);
 });

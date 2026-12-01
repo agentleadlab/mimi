@@ -6,20 +6,27 @@ and pushes it to every open widget the moment it lands.
 
 ## Embedding
 
-Open `https://<your Mimi domain>/wins/embed` — it shows both embed codes with your real URL,
-copy buttons, and a live preview. Either one works in GHL (Custom HTML / Code element),
-WordPress (Custom HTML block), Webflow (Embed element), or any page builder:
+Open `https://mimi-production-952b.up.railway.app/wins/embed` — it shows every embed code with copy
+buttons and live previews. They work in GHL (Custom HTML / Code element), WordPress (Custom HTML
+block), Webflow (Embed element), or any page builder.
+
+The widget picks its layout from the space it gets:
+
+- **Wide (820 px and up, tuned for 1181 × 728):** header with today's date, the three stats tiles,
+  the win feed with each agent's MTD, and a sidebar with the Top Agents leaderboard (as many of
+  the top 10 by AP as fit, with win counts and bars) and the Biggest Win of the day.
+- **Compact (phones, narrow columns, 420 × 600):** header, stats, feed.
 
 ```html
-<iframe src="https://<your Mimi domain>/wins" title="Ring the Bell — live agent wins" width="100%" height="600" frameborder="0" loading="lazy" style="max-width:420px;border-radius:12px;border:0;display:block;margin:0 auto;background:#0a0a0c;"></iframe>
+<iframe src="https://mimi-production-952b.up.railway.app/wins" title="Ring the Bell — live agent wins" width="100%" height="728" frameborder="0" loading="lazy" style="max-width:1181px;border-radius:12px;border:0;display:block;margin:0 auto;background:#0a0a0c;"></iframe>
 ```
 
 ```html
-<script src="https://<your Mimi domain>/wins/embed.js" async></script>
+<script src="https://mimi-production-952b.up.railway.app/wins/embed.js" data-size="wide" async></script>
 ```
 
-The script tag drops in the same iframe; `data-height="700"` on it changes the height.
-`/wins?demo` shows sample data with a gray **DEMO** badge instead of LIVE — for previews only.
+Without `data-size="wide"` the script tag gives the compact 420 × 600 window; `data-height="700"`
+overrides the height. `/wins?demo` shows sample data with a gray **DEMO** badge instead of LIVE — for previews only.
 
 ## What gets parsed
 
@@ -33,8 +40,19 @@ Agent MTD: $1,467.12
 ```
 
 Bold/underline markdown and embeds are fine. The agent is the @mention (their server display
-name), else a typed `@Name` line, else whoever posted. Anything after `/` or `|` in the name is
-treated as the agency and dropped ("Sawyer Wetzel/ American First" → "Sawyer Wetzel").
+name and profile picture), else a typed `@Name` line, else whoever posted.
+
+Names and carriers are cleaned for the public page (`src/wins/clean.js`):
+
+- Names: emoji dropped, the agency/team after `/`, `|`, ` - ` or ` I ` dropped, all-lowercase or
+  ALL-CAPS words capitalised ("seth moler" → "Seth Moler", "HUNTER" → "Hunter"), mixed case left
+  alone (DeShawn, McDonald), two-letter initials kept (TV).
+- Carriers: shorthand and misspellings mapped to the proper name ("moo" → Mutual of Omaha,
+  "Trans" → Transamerica, "Forresters" → Foresters, "GL" → Globe Life, "NLG Flex-Life" →
+  National Life Group). Unknown carriers are just capitalised. Add aliases to the `CARRIERS` list.
+- Pictures: the agent's server or Discord profile picture. Agents with the default Discord picture
+  get coloured initials, as does anyone whose picture fails to load.
+
 A message counts as a win when it has an AP amount plus "NEW WIN" or a Carrier line, so
 chatter and congrats in the channel are ignored. Edited posts are re-parsed; deleted posts
 leave the feed.
@@ -52,7 +70,8 @@ show up. Wins are kept (last 500) in her state file on the `/data` volume.
 | `GET /wins/embed.js` | Script-tag embed |
 | `GET /wins/embed` | Embed codes + preview |
 
-Each win: `{ id, agent, carrier, leadType, ap, agentMTD, timestamp }`.
+Each win: `{ id, agent, avatar, carrier, leadType, ap, agentMTD, timestamp }`. `stats` also has
+`leaders` (top 10: `{ agent, avatar, ap, count }`) and `biggest` (a win).
 
 `stats` covers today (midnight in `WINS_TIMEZONE`, `label: "today"`); before the first win of
 the day it covers the last 7 days instead (`label: "week"`, tiles read "Wins This Week" /

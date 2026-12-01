@@ -28,11 +28,11 @@
   }
   .widget {
     display: flex; flex-direction: column;
-    height: 100vh; max-width: 420px; margin: 0 auto;
+    height: 100vh; max-width: 1440px; margin: 0 auto;
     background: var(--bg);
   }
 
-  /* Header */
+  /* ---------- Header ---------- */
   .head {
     display: flex; align-items: center; gap: 12px;
     padding: 16px 16px 14px;
@@ -49,6 +49,7 @@
   .titles { min-width: 0; flex: 1; }
   .title { font-size: 16px; font-weight: 700; letter-spacing: -.01em; line-height: 1.2; }
   .sub { font-size: 12px; color: var(--muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .date { display: none; font-size: 13px; color: var(--muted); white-space: nowrap; }
   .live {
     flex: none; display: inline-flex; align-items: center; gap: 7px;
     padding: 5px 10px 5px 9px; border-radius: 999px;
@@ -65,9 +66,16 @@
   .live.demo .dot { background: var(--muted); }
   .live.demo .dot::after { display: none; }
 
-  /* Stats */
+  /* ---------- Body ---------- */
+  .body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .main { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .board { display: none; }
+
+  /* ---------- Stats ---------- */
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 16px; }
   .tile {
+    --stat: 19px;
+    container-type: inline-size;
     min-width: 0; padding: 10px 11px; border-radius: 10px;
     background: var(--card); border: 1px solid var(--border);
     transition: border-color .6s, box-shadow .6s;
@@ -75,12 +83,14 @@
   .tile.bump { border-color: rgba(34, 197, 94, .4); box-shadow: 0 0 14px rgba(34, 197, 94, .12); }
   .tile .k { font-size: 10.5px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile .v {
-    margin-top: 4px; font-size: 19px; font-weight: 700; letter-spacing: -.02em;
+    margin-top: 4px; font-size: var(--stat); font-weight: 700; letter-spacing: -.02em;
     font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
   .tile .v.money { color: var(--green); }
+  /* Values shrink to fit their tile, so "$130,356" or a long first name never gets cut. */
+  @supports (font-size: 1cqi) { .tile .v { font-size: min(var(--stat), 19cqi); } }
 
-  /* Feed */
+  /* ---------- Feed ---------- */
   .feed { position: relative; flex: 1; min-height: 0; overflow: hidden; }
   .list { list-style: none; padding: 2px 16px 0; }
   .feed::after {
@@ -95,30 +105,38 @@
   .slot.enter .card { animation: slideIn .5s var(--ease) both; }
   .card {
     position: relative; overflow: hidden;
+    display: grid; align-items: center;
+    grid-template-columns: 30px minmax(0, 1fr) auto;
+    grid-template-areas: "av name meta" "tags tags ap";
+    gap: 9px 10px;
     padding: 11px 12px 11px 15px; border-radius: 10px;
     background: var(--card); border: 1px solid var(--border);
     transition: border-color .8s, box-shadow .8s;
   }
   .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--green); }
   .card.newest { border-color: rgba(34, 197, 94, .45); box-shadow: 0 0 0 1px rgba(34, 197, 94, .12), 0 0 22px rgba(34, 197, 94, .14); }
-  .row { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .row + .row { margin-top: 9px; }
-  .avatar {
-    flex: none; width: 30px; height: 30px; border-radius: 50%;
-    display: grid; place-items: center;
-    font-size: 11.5px; font-weight: 700; color: #fff; letter-spacing: .02em;
-  }
-  .name { flex: 1; min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .time { flex: none; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .tags { flex: 1; min-width: 0; display: flex; gap: 6px; overflow: hidden; }
+  .card > .avatar { grid-area: av; }
+  .name { grid-area: name; min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .meta { grid-area: meta; justify-self: end; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .meta .mtd { display: none; }
+  .tags { grid-area: tags; min-width: 0; display: flex; gap: 6px; overflow: hidden; }
   .tag {
     min-width: 0; flex: 0 1 auto; padding: 3px 8px; border-radius: 999px;
     font-size: 11px; font-weight: 500; color: var(--muted);
     background: var(--pill); border: 1px solid var(--border);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  .ap { flex: none; font-size: 18px; font-weight: 800; color: var(--green); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .ap { grid-area: ap; justify-self: end; font-size: 18px; font-weight: 800; color: var(--green); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .empty { padding: 36px 24px; text-align: center; color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+  /* Avatar: the agent's Discord picture over coloured initials (shown if the picture is missing). */
+  .avatar {
+    position: relative; overflow: hidden; flex: none;
+    width: 30px; height: 30px; border-radius: 50%;
+    display: grid; place-items: center;
+    font-size: 11.5px; font-weight: 700; color: #fff; letter-spacing: .02em;
+  }
+  .avatar img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
   .foot {
     padding: 10px 16px 12px; text-align: center;
@@ -127,18 +145,125 @@
   }
   .foot b { color: var(--text); font-weight: 600; }
 
+  /* ---------- Sidebar panels (shown in the board layout) ---------- */
+  .panel { border-radius: 12px; background: var(--card); border: 1px solid var(--border); padding: 16px 18px; min-height: 0; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .panel-title { font-size: 11.5px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip { flex: none; font-size: 11px; font-weight: 600; color: var(--muted); background: var(--pill); border: 1px solid var(--border); padding: 2px 9px; border-radius: 999px; }
+  .leaders-panel { flex: 1 1 auto; overflow: hidden; }
+  .leaders { list-style: none; display: grid; gap: 4px; }
+  .leader { display: grid; align-items: center; gap: 0 12px; grid-template-columns: 16px 36px minmax(0, 1fr) auto; padding: 7px 0; }
+  .leader + .leader { border-top: 1px solid var(--border); }
+  .rank { font-size: 13px; font-weight: 700; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+  .leader:first-child .rank { color: var(--green); }
+  .leader .avatar { width: 36px; height: 36px; font-size: 12.5px; }
+  .who { min-width: 0; }
+  .who .n { font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .who .c { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .bar { height: 3px; border-radius: 3px; background: var(--border); margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 3px; background: var(--green); transition: width .9s var(--ease); }
+  .leader .amt { font-size: 15px; font-weight: 800; color: var(--green); font-variant-numeric: tabular-nums; }
+  .biggest-panel {
+    flex: none;
+    background: linear-gradient(135deg, rgba(34, 197, 94, .10), rgba(34, 197, 94, 0) 60%), var(--card);
+    border-color: rgba(34, 197, 94, .22);
+  }
+  .big { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 2px 14px; align-items: center; }
+  .big .avatar { grid-row: span 2; width: 48px; height: 48px; font-size: 16px; }
+  .big .n { font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .big .c { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .big-amt { margin-top: 12px; font-size: 34px; font-weight: 800; color: var(--green); letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+  .big-empty { font-size: 13px; color: var(--muted); }
+
+  /* ================= Layouts =================
+     Phone (< 760 wide): one column, compact cards.
+     Tablet (760+): roomier header, big stats, one-line cards with MTD, no sidebar.
+     Board (1060+ wide and 380+ tall, e.g. 1181 × 728): tablet plus the leaderboard sidebar.
+     Short windows trade the biggest-win card, the footer, then the stats for room in the feed. */
+
+  /* Tablet and up */
+  @media (min-width: 760px) {
+    .widget { background: radial-gradient(900px 260px at 12% -40px, rgba(34, 197, 94, .07), transparent 70%), var(--bg); }
+    .head { gap: 14px; padding: 20px 28px 18px; }
+    .bell { width: 44px; height: 44px; border-radius: 12px; }
+    .bell svg { width: 22px; height: 22px; }
+    .title { font-size: 21px; }
+    .sub { font-size: 13px; margin-top: 3px; }
+    .date { display: block; margin-right: 6px; }
+    .live { padding: 6px 12px 6px 11px; font-size: 11.5px; }
+
+    .body { padding: 20px 28px 0; }
+    .stats { gap: 12px; padding: 0 0 14px; }
+    .tile { --stat: 30px; padding: 14px 18px; border-radius: 12px; }
+    .tile .k { font-size: 11.5px; }
+    .tile .v { margin-top: 6px; }
+    .list { padding: 0; }
+
+    .card {
+      grid-template-columns: 42px minmax(0, 1fr) auto;
+      grid-template-areas: "av name ap" "av tags meta";
+      gap: 4px 14px;
+      padding: 10px 20px; border-radius: 12px;
+    }
+    .card > .avatar { width: 42px; height: 42px; font-size: 15px; }
+    .name { font-size: 16px; }
+    .tag { font-size: 12px; padding: 3px 10px; }
+    .ap { font-size: 22px; }
+    .meta { font-size: 12px; }
+    .meta .mtd { display: inline; }
+    .foot { padding: 12px 28px 14px; font-size: 11.5px; }
+  }
+
+  /* Board: feed + leaderboard sidebar */
+  @media (min-width: 1060px) and (min-height: 380px) {
+    .body { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 28vw, 380px); gap: 20px; }
+    .board { display: flex; flex-direction: column; gap: 14px; min-height: 0; padding-bottom: 20px; }
+  }
+
+  /* Short windows */
+  @media (min-width: 760px) and (max-height: 640px) {
+    .biggest-panel { display: none; }
+    .head { padding: 14px 28px 12px; }
+    .body { padding-top: 14px; }
+    .tile { --stat: 24px; padding: 10px 16px; }
+    .tile .v { margin-top: 3px; }
+  }
+  @media (max-height: 500px) {
+    .foot { display: none; }
+    .head { padding-top: 10px; padding-bottom: 9px; }
+    .board { padding-bottom: 12px; }
+    .stats { padding-top: 8px; padding-bottom: 8px; }
+  }
+  @media (min-width: 760px) and (max-height: 500px) {
+    .bell { width: 34px; height: 34px; }
+    .title { font-size: 17px; }
+    .sub { display: none; }
+    .body { padding-top: 10px; }
+    .stats { padding-top: 0; }
+    .tile { --stat: 20px; padding: 8px 14px; }
+    .tile .k { font-size: 10.5px; }
+  }
+  @media (max-height: 380px) {
+    .stats { display: none; }
+    .body { padding-top: 10px; }
+  }
+
+  /* Small phones */
+  @media (max-width: 360px) {
+    .stats { gap: 6px; padding-left: 12px; padding-right: 12px; }
+    .list { padding: 2px 12px 0; }
+    .head { padding-left: 12px; padding-right: 12px; }
+    .tile { --stat: 16px; padding: 9px 9px; }
+    .tile .k { font-size: 9.5px; letter-spacing: .04em; }
+    .live { padding: 4px 8px; }
+  }
+
   @keyframes open { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
   @keyframes slideIn { from { opacity: 0; transform: translateY(-14px) scale(.94); } to { opacity: 1; transform: none; } }
   @keyframes pulse { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(3); opacity: 0; } }
   @keyframes ring {
     0%, 100% { transform: rotate(0); } 15% { transform: rotate(16deg); } 30% { transform: rotate(-14deg); }
     45% { transform: rotate(10deg); } 60% { transform: rotate(-6deg); } 75% { transform: rotate(3deg); }
-  }
-  @media (max-width: 360px) {
-    .stats { gap: 6px; padding: 10px 12px; }
-    .list { padding: 2px 12px 0; }
-    .head { padding: 14px 12px 12px; }
-    .tile .v { font-size: 16px; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -157,18 +282,33 @@
       <div class="title">Ring the Bell</div>
       <div class="sub">Agent Wins · Live Feed</div>
     </div>
+    <div class="date" id="date"></div>
     <div class="live" id="badge"><span class="dot"></span><span id="badgeText">LIVE</span></div>
   </header>
 
-  <section class="stats" aria-label="Totals">
-    <div class="tile" id="tCount"><div class="k" id="kCount">Wins Today</div><div class="v" id="vCount">0</div></div>
-    <div class="tile" id="tAp"><div class="k" id="kAp">Total AP</div><div class="v money" id="vAp">$0</div></div>
-    <div class="tile" id="tTop"><div class="k">Top Agent</div><div class="v" id="vTop">—</div></div>
-  </section>
+  <div class="body">
+    <div class="main">
+      <section class="stats" aria-label="Totals">
+        <div class="tile" id="tCount"><div class="k" id="kCount">Wins Today</div><div class="v" id="vCount">0</div></div>
+        <div class="tile" id="tAp"><div class="k" id="kAp">Total AP</div><div class="v money" id="vAp">$0</div></div>
+        <div class="tile" id="tTop"><div class="k">Top Agent</div><div class="v" id="vTop">—</div></div>
+      </section>
+      <main class="feed" aria-live="polite">
+        <ul class="list" id="list"></ul>
+      </main>
+    </div>
 
-  <main class="feed" aria-live="polite">
-    <ul class="list" id="list"></ul>
-  </main>
+    <aside class="board" aria-label="Leaderboard">
+      <section class="panel leaders-panel">
+        <div class="panel-head"><span class="panel-title">Top Agents</span><span class="chip" id="leadersWhen">Today</span></div>
+        <ol class="leaders" id="leaders"></ol>
+      </section>
+      <section class="panel biggest-panel">
+        <div class="panel-head"><span class="panel-title" id="bigTitle">Biggest Win Today</span></div>
+        <div id="biggest"></div>
+      </section>
+    </aside>
+  </div>
 
   <footer class="foot">Powered by <b>__POWERED_BY__</b></footer>
 </div>
@@ -218,22 +358,36 @@
     if (text != null) e.textContent = text;
     return e;
   };
+  const sig = (w) => JSON.stringify([w.agent, w.avatar, w.carrier, w.leadType, w.ap, w.agentMTD]);
+
+  /** Agent picture, with their initials underneath in case it doesn't load. */
+  function avatar(name, url) {
+    const a = el("div", "avatar", initials(name));
+    a.style.background = colorFor(name);
+    if (url) {
+      const img = new Image();
+      img.alt = "";
+      img.decoding = "async";
+      img.referrerPolicy = "no-referrer";
+      img.onerror = () => img.remove();
+      img.src = url;
+      a.append(img);
+    }
+    return a;
+  }
 
   // ---------- cards ----------
   function fill(slot, win) {
     slot.dataset.ts = win.timestamp;
-    slot.dataset.sig = JSON.stringify([win.agent, win.carrier, win.leadType, win.ap]);
+    slot.dataset.sig = sig(win);
     const card = el("div", "card");
-    const top = el("div", "row");
-    const av = el("div", "avatar", initials(win.agent));
-    av.style.background = colorFor(win.agent);
-    top.append(av, el("div", "name", win.agent), el("div", "time", ago(win.timestamp)));
-    const bottom = el("div", "row");
+    const meta = el("div", "meta");
+    meta.append(el("span", "time", ago(win.timestamp)));
+    if (win.agentMTD) meta.append(el("span", "mtd", ` · ${money(win.agentMTD)} MTD`));
     const tags = el("div", "tags");
     if (win.carrier) tags.append(el("span", "tag", win.carrier));
     if (win.leadType) tags.append(el("span", "tag", win.leadType));
-    bottom.append(tags, el("div", "ap", money(win.ap)));
-    card.append(top, bottom);
+    card.append(avatar(win.agent, win.avatar), el("div", "name", win.agent), meta, tags, el("div", "ap", money(win.ap)));
     card.setAttribute("aria-label", `${win.agent} won ${money(win.ap)}${win.carrier ? " with " + win.carrier : ""}`);
     const inner = slot.firstChild ?? slot.appendChild(el("div", "inner"));
     inner.replaceChildren(card);
@@ -292,7 +446,7 @@
 
   // ---------- stats ----------
   function tween(from, to, ms, draw) {
-    if (reduced || from === to) return draw(to);
+    if (reduced || from === to || !ms) return draw(to);
     const start = performance.now();
     const step = (t) => {
       const p = Math.min(1, (t - start) / ms);
@@ -328,7 +482,56 @@
     }
     shownStats.count = stats.count;
     shownStats.ap = stats.ap;
+    setBoard(stats);
   }
+
+  // ---------- leaderboard + biggest win (wide layout) ----------
+  let boardSig = "";
+  function setBoard(stats) {
+    const week = stats.label === "week";
+    const s = JSON.stringify([stats.label, stats.leaders, stats.biggest && sig(stats.biggest)]);
+    if (s === boardSig) return;
+    boardSig = s;
+    $("leadersWhen").textContent = week ? "This Week" : "Today";
+    $("bigTitle").textContent = week ? "Biggest Win This Week" : "Biggest Win Today";
+
+    const leaders = stats.leaders || [];
+    const max = leaders[0]?.ap || 1;
+    $("leaders").replaceChildren(
+      ...leaders.map((l, i) => {
+        const li = el("li", "leader");
+        const who = el("div", "who");
+        who.append(el("div", "n", l.agent), el("div", "c", `${l.count} win${l.count === 1 ? "" : "s"}`));
+        const bar = el("div", "bar");
+        const fillBar = el("i");
+        fillBar.style.width = "0%";
+        bar.append(fillBar);
+        who.append(bar);
+        li.append(el("div", "rank", String(i + 1)), avatar(l.agent, l.avatar), who, el("div", "amt", money(l.ap)));
+        requestAnimationFrame(() => requestAnimationFrame(() => (fillBar.style.width = `${Math.max(4, (l.ap / max) * 100)}%`)));
+        return li;
+      }),
+    );
+    if (!leaders.length) $("leaders").replaceChildren(el("li", "big-empty", "The first win of the day takes the top spot."));
+
+    fitLeaders();
+    const b = stats.biggest;
+    if (!b) return $("biggest").replaceChildren(el("div", "big-empty", "No wins yet."));
+    const big = el("div", "big");
+    big.append(avatar(b.agent, b.avatar), el("div", "n", b.agent), el("div", "c", [b.carrier, b.leadType].filter(Boolean).join(" · ")));
+    $("biggest").replaceChildren(big, el("div", "big-amt", money(b.ap)));
+  }
+
+  /** Show as many whole leaderboard rows as the panel has room for (never half a row). */
+  function fitLeaders() {
+    const panel = document.querySelector(".leaders-panel");
+    if (!panel.offsetParent) return;
+    const limit = panel.getBoundingClientRect().bottom - parseFloat(getComputedStyle(panel).paddingBottom);
+    for (const li of $("leaders").children) li.style.display = "";
+    for (const li of $("leaders").children) if (li.getBoundingClientRect().bottom > limit + 1) li.style.display = "none";
+  }
+  if ("ResizeObserver" in window) new ResizeObserver(fitLeaders).observe(document.querySelector(".leaders-panel"));
+  else addEventListener("resize", fitLeaders);
 
   // ---------- data ----------
   function apply(data) {
@@ -342,7 +545,7 @@
     // Edited in Discord: refresh in place.
     for (const w of wins) {
       const slot = cards.get(w.id);
-      if (slot && slot.dataset.sig !== JSON.stringify([w.agent, w.carrier, w.leadType, w.ap])) {
+      if (slot && slot.dataset.sig !== sig(w)) {
         const wasNewest = slot.querySelector(".newest");
         fill(slot, w);
         if (wasNewest) markNewest();
@@ -398,6 +601,7 @@
       const t = slot.querySelector(".time");
       if (t) t.textContent = ago(slot.dataset.ts);
     }
+    $("date").textContent = new Date(now()).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
   }
 
   // ---------- demo (preview only, badge says DEMO) ----------
@@ -409,18 +613,26 @@
     const leads = ["Text Verified VET +", "FEX Live Transfer", "MP Aged Internet", "Text Verified FEX"];
     const pick = (a) => a[Math.floor(Math.random() * a.length)];
     let n = 0;
-    const make = (minsAgo) => ({
-      id: "demo" + n++, agent: pick(names), carrier: pick(carriers), leadType: pick(leads),
-      ap: Math.round(600 + Math.random() * 2400), timestamp: new Date(Date.now() - minsAgo * 60000).toISOString(),
-    });
+    const make = (minsAgo) => {
+      const ap = Math.round(600 + Math.random() * 2400);
+      return {
+        id: "demo" + n++, agent: pick(names), avatar: null, carrier: pick(carriers), leadType: pick(leads),
+        ap, agentMTD: ap + Math.round(Math.random() * 6000), timestamp: new Date(Date.now() - minsAgo * 60000).toISOString(),
+      };
+    };
     let demoWins = Array.from({ length: 9 }, (_, i) => make(4 + i * 17));
     const send = () => {
-      const byAgent = {};
-      demoWins.forEach((w) => (byAgent[w.agent] = (byAgent[w.agent] || 0) + w.ap));
-      const top = Object.entries(byAgent).sort((a, b) => b[1] - a[1])[0];
+      const by = {};
+      demoWins.forEach((w) => {
+        by[w.agent] ??= { agent: w.agent, avatar: null, ap: 0, count: 0 };
+        by[w.agent].ap += w.ap;
+        by[w.agent].count++;
+      });
+      const leaders = Object.values(by).sort((a, b) => b.ap - a.ap).slice(0, 10);
+      const biggest = demoWins.reduce((m, w) => (w.ap > m.ap ? w : m));
       apply({
         wins: demoWins.slice(0, 20), latestAt: demoWins[0].timestamp, serverTime: new Date().toISOString(),
-        stats: { label: "today", count: demoWins.length, ap: demoWins.reduce((s, w) => s + w.ap, 0), topAgent: top[0].split(" ")[0] },
+        stats: { label: "today", count: demoWins.length, ap: demoWins.reduce((s, w) => s + w.ap, 0), topAgent: leaders[0].agent.split(" ")[0], leaders, biggest },
       });
     };
     send();
@@ -428,6 +640,7 @@
   }
 
   // ---------- start ----------
+  tick();
   setInterval(tick, 20000);
   if (DEMO) return demo();
   poll();
