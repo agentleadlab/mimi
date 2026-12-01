@@ -106,6 +106,12 @@ export const config = {
   // One viewing per client: a renewal (request_id + "-r…") after the client already watched
   // returns their finished link instead of a fresh one. Set API_RENEW_AFTER_WATCH=true to allow re-watching.
   apiRenewAfterWatch: process.env.API_RENEW_AFTER_WATCH === "true",
+  // Ring the Bell live wins feed: win posts in these channels feed the landing-page widget (/wins).
+  winsChannelIds: list(process.env.WINS_CHANNEL_IDS ?? "1291897127882195059"),
+  // "Wins Today" resets at midnight in this time zone.
+  winsTimeZone: process.env.WINS_TIMEZONE || "America/New_York",
+  // Footer of the widget: "Powered by …"
+  winsPoweredBy: process.env.WINS_POWERED_BY || "Lead Lab",
   // Where Mimi keeps state that must survive restarts (the Canva login).
   // On Railway, mount a volume here.
   dataDir: process.env.MIMI_DATA_DIR || (fs.existsSync("/data") ? "/data" : "./data"),

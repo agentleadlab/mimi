@@ -93,6 +93,8 @@ All settings live in `.env` (see `.env.example`):
 | `MIMI_API_TOKEN` | (unset) | Turns on the samples API for the client profile (see `docs/samples-api.md`). Same value goes on the hub's Credentials page |
 | `API_RENEW_AFTER_WATCH` | `false` | One viewing per client: a hub renewal after the client watched returns their finished link. `true` lets them watch again |
 | `API_TEST_CLIENT_NAME` / `AD_SAMPLES_CHANNEL_ID` | `Test Client` / (unset) | API test name (never counts as a real sample); optional channel for a note per API sample |
+| `WINS_CHANNEL_IDS` | `1291897127882195059` | Ring the Bell channel(s) whose win posts feed the landing-page widget (`/wins`) |
+| `WINS_TIMEZONE` / `WINS_POWERED_BY` | `America/New_York` / `Lead Lab` | When "Wins Today" resets; the widget's footer name |
 | `TEAM_GUILD_IDS` | `1262142521409142825` | The team's server(s). Client mode never applies here, even if listed above |
 | `ALLOWED_BOT_NAMES` / `ALLOWED_BOT_IDS` | `Rook` / (unset) | Bots Mimi answers when they @mention her (ad samples only). IDs are safer than names |
 | `BOT_WATCH_CHANNEL_IDS` | `*` (everywhere) | Channels where Mimi reads every message from those bots and answers the ones about seeing ads / ad samples, even untagged |
@@ -201,6 +203,10 @@ Mimi hands out ad samples (recorded in Loom) as **time-limited preview links**, 
 **Client profile API.** The profile's "See an ad example" button gets its sample from `POST /api/samples` (key in `MIMI_API_TOKEN`). The same `request_id` always returns the same link, lead type words come from the sheet's sample names, and `Test Client` is a test. Full spec: [`docs/samples-api.md`](docs/samples-api.md).
 
 This stops casual forwarding, but it isn't DRM: a determined viewer could still find the Loom video address in the page code during their window.
+
+### Ring the Bell live wins widget
+
+Mimi reads every `NEW WIN 🔔` post in the Ring the Bell channel (agent, carrier, lead type, AP, agent MTD, time) and serves a live, embeddable feed for the landing page. Open **`<your Railway URL>/wins/embed`** for copy-paste embed codes and a preview. Mimi has to be a member of that server with View Channel + Read Message History there. Details: [`docs/wins-widget.md`](docs/wins-widget.md).
 
 ## Hosting
 

@@ -22,6 +22,7 @@ import { ProgressCard, startStep } from "./progress.js";
 import { SEND_EMOJI, claimDraft, draftMessage, releaseDraft, saveDraft, sentMessage } from "./smsDrafts.js";
 import { openRequestsIn, refsIn } from "./rook/requests.js";
 import { formatForRook, formatForSms } from "./rook/format.js";
+import { watchWins } from "./wins/discord.js";
 
 const missing = missingRequired();
 if (missing.length) {
@@ -76,6 +77,9 @@ client.once(Events.ClientReady, (c) => {
     console.log(`Member of: ${c.guilds.cache.map((g) => g.name).join(", ")}. Invite link: ${url}`);
   }
 });
+
+// Ring the Bell: win posts feed the landing-page widget (whether or not Mimi replies).
+watchWins(client);
 
 // When Mimi joins a new server, give it her commands right away.
 client.on(Events.GuildCreate, (guild) => {
@@ -487,7 +491,7 @@ if (config.publicUrl) {
     },
   });
 } else {
-  console.log("No public URL (generate a Railway domain or set PUBLIC_URL) — sample previews and Canva are off.");
+  console.log("No public URL (generate a Railway domain or set PUBLIC_URL) — sample previews, the wins widget and Canva are off.");
 }
 if (!canvaConfigured) console.log(`Canva not configured — missing: ${missingCanvaVars().join(", ")}.`);
 

@@ -6,6 +6,7 @@ import { canvaConfigured, config as appConfig } from "./config.js";
 import { CORE_SCOPES, handleCallback, retryWithFewerScopes } from "./canva/auth.js";
 import { servePreview } from "./samples/page.js";
 import { handleApi } from "./api/samplesApi.js";
+import { handleWins } from "./wins/widget.js";
 
 const LOGO = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "assets", "agent-lead-lab-logo.png"));
 
@@ -30,6 +31,9 @@ export function startServer({ onCanvaConnected, onSampleCreated } = {}) {
       res.writeHead(200, { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" });
       return res.end(LOGO);
     }
+
+    // Ring the Bell live wins widget for the landing page (docs/wins-widget.md).
+    if (handleWins(req, res, url)) return;
 
     if (url.pathname.startsWith("/api/")) {
       return handleApi(req, res, { onSampleCreated }).catch((err) => {
