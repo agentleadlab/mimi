@@ -83,9 +83,21 @@ whoever has the most AP in that window.
 - Live via the event stream, with a 45-second poll as backup.
 - New wins slide in from the top (0.5s), the newest card glows green, the bell rings, and the
   stats tiles count up.
-- No win for 60+ minutes: the 15 most recent wins loop back through the top, one every
-  5 seconds, with their real "2h ago" times, so the feed keeps moving without faking anything.
-- At most 12 cards in the page; older ones are removed as new ones push in.
+- **Scrolling:** the feed scrolls back through the latest 50 wins, with a thin scrollbar and fades at
+  the edges that only show when there's more that way. "That's the latest 50 wins" marks the end.
+  Wins that land while someone is scrolled down wait behind an "↑ 2 new wins" button instead of
+  shifting what they're reading; it slides them in once they're back at the top.
+- **Hover (mouse):** cards lift with a green edge glow, tags brighten, the amount grows slightly and
+  "5m ago" turns into the exact time. Stats tiles, leaderboard rows and the biggest-win card react too.
+- **One agent's wins:** hovering a leaderboard row, the Top Agent tile or the biggest-win card lights
+  up that agent's wins and dims the rest (scrolling to them if needed). Clicking or tapping any of
+  those, or any win card, shows only that agent's wins with a "Show all" button. Keyboard: Tab to a
+  card or row, Enter.
+- **Idle replay:** with no win for 60+ minutes, the 15 most recent wins loop back through the top
+  every 5 seconds with their real times. It pauses while someone hovers, scrolls, filters or has
+  touched the feed in the last 20 seconds, and the list goes back into time order as soon as they
+  start scrolling.
+- Layout adapts to the window (phone column, tablet, board with sidebar; see above).
 - `prefers-reduced-motion` turns off all motion.
 
 ## Setup checklist

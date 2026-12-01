@@ -46,7 +46,7 @@ onWinsChanged(() => {
   // A backfill writes many wins at once; send one update.
   clearTimeout(pending);
   pending = setTimeout(() => {
-    const data = `data: ${JSON.stringify(feed())}\n\n`;
+    const data = `data: ${JSON.stringify(feed({ limit: 50 }))}\n\n`;
     for (const res of streams) res.write(data);
   }, 150);
 });
@@ -117,7 +117,7 @@ export function handleWins(req, res, url) {
   }
   if (p === "/wins/stream") {
     res.writeHead(200, { ...OPEN, "Content-Type": "text/event-stream", Connection: "keep-alive", "X-Accel-Buffering": "no" });
-    res.write(`retry: 5000\ndata: ${JSON.stringify(feed())}\n\n`);
+    res.write(`retry: 5000\ndata: ${JSON.stringify(feed({ limit: 50 }))}\n\n`);
     streams.add(res);
     req.on("close", () => streams.delete(res));
     return true;

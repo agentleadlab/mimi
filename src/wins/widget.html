@@ -92,15 +92,50 @@
 
   /* ---------- Feed ---------- */
   .feed { position: relative; flex: 1; min-height: 0; overflow: hidden; }
-  .list { list-style: none; padding: 2px 16px 0; }
-  .feed::after {
-    content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 110px;
-    background: linear-gradient(to bottom, rgba(10, 10, 12, 0), var(--bg) 92%);
-    pointer-events: none;
+  .scroller {
+    position: absolute; inset: 0; overflow-x: hidden; overflow-y: auto; outline: none;
+    scrollbar-width: thin; scrollbar-color: #2a2a33 transparent;
   }
+  .scroller::-webkit-scrollbar { width: 6px; }
+  .scroller::-webkit-scrollbar-thumb { background: #2a2a33; border-radius: 6px; }
+  .scroller::-webkit-scrollbar-thumb:hover { background: #3a3a45; }
+  .scroller:focus-visible { box-shadow: inset 0 0 0 2px rgba(34, 197, 94, .35); border-radius: 10px; }
+  .list { list-style: none; padding: 4px 16px 6px; }
+  .end-note { padding: 4px 16px 70px; text-align: center; font-size: 11.5px; color: var(--muted); }
+  .end-note:empty { padding-bottom: 40px; }
+  /* Fades show only when there's more to scroll that way. */
+  .feed::before, .feed::after { content: ""; position: absolute; left: 0; right: 6px; z-index: 2; pointer-events: none; transition: opacity .3s; }
+  .feed::before { top: 0; height: 26px; background: linear-gradient(var(--bg), rgba(10, 10, 12, 0)); opacity: 0; }
+  .feed::after { bottom: 0; height: 110px; background: linear-gradient(to bottom, rgba(10, 10, 12, 0), var(--bg) 92%); }
+  .feed.scrolled::before { opacity: 1; }
+  .feed.at-end::after { opacity: 0; }
+  .new-pill {
+    position: absolute; top: 10px; left: 50%; z-index: 3;
+    transform: translate(-50%, -8px); opacity: 0; pointer-events: none;
+    font: 700 12px/1 inherit; font-family: inherit; color: #04150a; background: var(--green);
+    border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer;
+    box-shadow: 0 6px 20px rgba(34, 197, 94, .35);
+    transition: opacity .25s, transform .25s var(--ease);
+  }
+  .new-pill.show { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+  .new-pill:hover { filter: brightness(1.08); }
+  .filter-bar { display: none; align-items: center; gap: 8px; padding: 0 16px 8px; font-size: 12.5px; min-width: 0; }
+  .main.filtering .filter-bar { display: flex; }
+  .filter-label { color: var(--muted); }
+  .filter-text { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .filter-clear {
+    margin-left: auto; flex: none; font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+    color: var(--green); background: rgba(34, 197, 94, .1); border: 1px solid rgba(34, 197, 94, .25);
+    border-radius: 999px; padding: 4px 11px;
+  }
+  .filter-clear:hover { background: rgba(34, 197, 94, .18); }
+  .list.filtered .slot:not(.match) { display: none; }
+  .list.spot .slot:not(.lit) .card { opacity: .35; }
+  .list.spot .slot.lit .card { border-color: rgba(34, 197, 94, .5); }
   /* Each card sits in a slot that grows open, so the list glides down instead of jumping. */
   .slot { display: grid; grid-template-rows: 1fr; }
-  .slot > .inner { min-height: 0; overflow: hidden; padding-bottom: 8px; }
+  .slot > .inner { min-height: 0; padding-bottom: 8px; }
+  .slot.enter > .inner { overflow: hidden; }
   .slot.enter { animation: open .5s var(--ease) both; }
   .slot.enter .card { animation: slideIn .5s var(--ease) both; }
   .card {
@@ -111,9 +146,15 @@
     gap: 9px 10px;
     padding: 11px 12px 11px 15px; border-radius: 10px;
     background: var(--card); border: 1px solid var(--border);
-    transition: border-color .8s, box-shadow .8s;
+    cursor: pointer; outline: none;
+    transition: border-color .3s, box-shadow .3s, transform .25s var(--ease), background-color .25s, opacity .25s;
   }
-  .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--green); }
+  .card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--green); transition: width .25s var(--ease), box-shadow .25s; }
+  .card:focus-visible { border-color: rgba(34, 197, 94, .6); }
+  .meta .abs { display: none; }
+  .ap { transition: transform .25s var(--ease); transform-origin: right center; }
+  .avatar { transition: box-shadow .25s; }
+  .tag { transition: color .25s, border-color .25s; }
   .card.newest { border-color: rgba(34, 197, 94, .45); box-shadow: 0 0 0 1px rgba(34, 197, 94, .12), 0 0 22px rgba(34, 197, 94, .14); }
   .card > .avatar { grid-area: av; }
   .name { grid-area: name; min-width: 0; font-size: 14px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -197,7 +238,10 @@
     .tile { --stat: 30px; padding: 14px 18px; border-radius: 12px; }
     .tile .k { font-size: 11.5px; }
     .tile .v { margin-top: 6px; }
-    .list { padding: 0; }
+    .feed { margin: 0 -8px; }
+    .list { padding: 4px 8px 6px; }
+    .end-note { padding-left: 8px; padding-right: 8px; }
+    .filter-bar { padding: 0 0 10px; }
 
     .card {
       grid-template-columns: 42px minmax(0, 1fr) auto;
@@ -258,6 +302,33 @@
     .live { padding: 4px 8px; }
   }
 
+  /* ---------- Hover (mouse only; on touch, a tap filters instead) ---------- */
+  @media (hover: hover) {
+    .card:hover {
+      transform: translateY(-2px); background-color: #18181e;
+      border-color: rgba(34, 197, 94, .35);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, .45), 0 0 0 1px rgba(34, 197, 94, .08);
+    }
+    .card:hover::before { width: 4px; box-shadow: 0 0 12px rgba(34, 197, 94, .7); }
+    .card:hover .ap { transform: scale(1.06); }
+    .card:hover .avatar { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--green); }
+    .card:hover .tag { color: var(--text); border-color: #2c2c35; }
+    .card:hover .meta .rel { display: none; }
+    .card:hover .meta .abs { display: inline; color: var(--text); }
+    .tile { transition: border-color .25s, box-shadow .25s, transform .25s var(--ease); }
+    .tile:hover { transform: translateY(-1px); border-color: #2c2c35; }
+    #tTop:hover, .leader:hover, #biggest:hover { cursor: pointer; }
+    .leader:hover { background: rgba(255, 255, 255, .035); }
+    .leader:hover .amt { color: #4ade80; }
+    .biggest-panel:hover { border-color: rgba(34, 197, 94, .4); box-shadow: 0 0 24px rgba(34, 197, 94, .1); }
+    .bell:hover svg { animation: ring .9s var(--ease); }
+    .live:hover { background: rgba(34, 197, 94, .16); }
+  }
+  .leader { margin: 0 -8px; padding-left: 8px; padding-right: 8px; border-radius: 8px; cursor: pointer; transition: background .2s; outline: none; }
+  .leader.active { background: rgba(34, 197, 94, .1); }
+  .leader:focus-visible { box-shadow: inset 0 0 0 2px rgba(34, 197, 94, .4); }
+  .biggest-panel { transition: border-color .25s, box-shadow .25s; }
+
   @keyframes open { from { grid-template-rows: 0fr; } to { grid-template-rows: 1fr; } }
   @keyframes slideIn { from { opacity: 0; transform: translateY(-14px) scale(.94); } to { opacity: 1; transform: none; } }
   @keyframes pulse { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(3); opacity: 0; } }
@@ -283,7 +354,7 @@
       <div class="sub">Agent Wins · Live Feed</div>
     </div>
     <div class="date" id="date"></div>
-    <div class="live" id="badge"><span class="dot"></span><span id="badgeText">LIVE</span></div>
+    <div class="live" id="badge" title="Updates the moment a win is posted"><span class="dot"></span><span id="badgeText">LIVE</span></div>
   </header>
 
   <div class="body">
@@ -293,8 +364,16 @@
         <div class="tile" id="tAp"><div class="k" id="kAp">Total AP</div><div class="v money" id="vAp">$0</div></div>
         <div class="tile" id="tTop"><div class="k">Top Agent</div><div class="v" id="vTop">—</div></div>
       </section>
-      <main class="feed" aria-live="polite">
-        <ul class="list" id="list"></ul>
+      <div class="filter-bar" id="filterBar">
+        <span class="filter-label">Showing</span><span class="filter-text" id="filterText"></span>
+        <button type="button" class="filter-clear" id="filterClear">Show all ✕</button>
+      </div>
+      <main class="feed" id="feed">
+        <div class="scroller" id="scroller" tabindex="0" aria-label="Recent wins (scroll for more)">
+          <ul class="list" id="list" aria-live="polite"></ul>
+          <div class="end-note" id="endNote"></div>
+        </div>
+        <button type="button" class="new-pill" id="newPill"></button>
       </main>
     </div>
 
@@ -315,23 +394,30 @@
 
 <script>
 (() => {
-  const MAX_CARDS = 12;          // older cards leave the DOM as new ones push in
+  const MAX_CARDS = 50;          // how far back the feed scrolls; older cards leave the DOM
   const POLL_MS = 45000;         // backup to the live stream
   const IDLE_AFTER_MS = 60 * 60 * 1000;
   const CYCLE_MS = 5000;         // replay speed when no win has come in for an hour
   const POOL = 15;               // how many recent wins the replay loops through
+  const QUIET_AFTER_TOUCH_MS = 20000; // replay waits this long after someone scrolls, hovers or taps
   const params = new URLSearchParams(location.search);
   const DEMO = params.has("demo");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const $ = (id) => document.getElementById(id);
   const list = $("list");
+  const scroller = $("scroller");
+  const feedEl = $("feed");
   const cards = new Map();       // win id -> slot element
-  const lastShown = new Map();   // win id -> when the replay last showed it
+  const lastShown = new Map();   // win id -> when it last arrived at the top
+  const pending = new Map();     // new wins held back while the reader is scrolled down
   let wins = [];                 // newest first, from the server
   let latestAt = 0;
   let clockSkew = 0;             // server time - browser time
   let first = true;
+  let filterAgent = null;        // showing one agent's wins
+  let hovering = false;
+  let quietUntil = 0;
   const shownStats = { count: 0, ap: 0 };
 
   // ---------- formatting ----------
@@ -352,6 +438,12 @@
     if (s < 7 * 86400) return Math.round(s / 86400) + "d ago";
     return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
   }
+  /** Exact time, shown on hover: "12:49 PM", or "Nov 30, 9:12 PM" for earlier days. */
+  function clock(iso) {
+    const d = new Date(iso);
+    const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+    return d.toDateString() === new Date(now()).toDateString() ? time : `${d.toLocaleDateString("en-US", { month: "short", day: "numeric" })}, ${time}`;
+  }
   const el = (tag, cls, text) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
@@ -359,6 +451,8 @@
     return e;
   };
   const sig = (w) => JSON.stringify([w.agent, w.avatar, w.carrier, w.leadType, w.ap, w.agentMTD]);
+  const quiet = () => (quietUntil = Date.now() + QUIET_AFTER_TOUCH_MS);
+  const atTop = () => scroller.scrollTop <= 4;
 
   /** Agent picture, with their initials underneath in case it doesn't load. */
   function avatar(name, url) {
@@ -368,6 +462,7 @@
       const img = new Image();
       img.alt = "";
       img.decoding = "async";
+      img.loading = "lazy";
       img.referrerPolicy = "no-referrer";
       img.onerror = () => img.remove();
       img.src = url;
@@ -380,15 +475,26 @@
   function fill(slot, win) {
     slot.dataset.ts = win.timestamp;
     slot.dataset.sig = sig(win);
+    slot.dataset.agent = win.agent;
+    slot.classList.toggle("match", win.agent === filterAgent);
     const card = el("div", "card");
     const meta = el("div", "meta");
-    meta.append(el("span", "time", ago(win.timestamp)));
+    const time = el("span", "time");
+    time.append(el("span", "rel", ago(win.timestamp)), el("span", "abs", clock(win.timestamp)));
+    meta.append(time);
     if (win.agentMTD) meta.append(el("span", "mtd", ` · ${money(win.agentMTD)} MTD`));
     const tags = el("div", "tags");
-    if (win.carrier) tags.append(el("span", "tag", win.carrier));
-    if (win.leadType) tags.append(el("span", "tag", win.leadType));
-    card.append(avatar(win.agent, win.avatar), el("div", "name", win.agent), meta, tags, el("div", "ap", money(win.ap)));
-    card.setAttribute("aria-label", `${win.agent} won ${money(win.ap)}${win.carrier ? " with " + win.carrier : ""}`);
+    for (const t of [win.carrier, win.leadType].filter(Boolean)) {
+      const tag = el("span", "tag", t);
+      tag.title = t;
+      tags.append(tag);
+    }
+    const name = el("div", "name", win.agent);
+    name.title = win.agent;
+    card.append(avatar(win.agent, win.avatar), name, meta, tags, el("div", "ap", money(win.ap)));
+    card.tabIndex = 0;
+    card.setAttribute("role", "button");
+    card.setAttribute("aria-label", `${win.agent} won ${money(win.ap)}${win.carrier ? " with " + win.carrier : ""}. Show all of ${win.agent}'s wins.`);
     const inner = slot.firstChild ?? slot.appendChild(el("div", "inner"));
     inner.replaceChildren(card);
   }
@@ -427,6 +533,16 @@
     trim();
     markNewest();
     if (animate) ringBell();
+    edges();
+  }
+
+  /** The replay moves cards out of time order; put them back before someone reads the list. */
+  function restoreOrder() {
+    const slots = [...list.querySelectorAll(".slot")];
+    const sorted = slots.slice().sort((a, b) => b.dataset.ts.localeCompare(a.dataset.ts));
+    if (sorted.every((s, i) => s === slots[i])) return;
+    list.append(...sorted);
+    markNewest();
   }
 
   function ringBell() {
@@ -443,6 +559,88 @@
     li.id = "empty";
     list.append(li);
   }
+
+  // ---------- scrolling ----------
+  /** Fades at the top/bottom edge only when there's more to scroll that way. */
+  function edges() {
+    feedEl.classList.toggle("scrolled", !atTop());
+    feedEl.classList.toggle("at-end", scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4);
+    const n = cards.size;
+    $("endNote").textContent = n > 3 && !filterAgent ? `That's the latest ${n} wins 🔔` : "";
+  }
+
+  function showPill() {
+    const n = pending.size;
+    $("newPill").textContent = `↑ ${n} new win${n === 1 ? "" : "s"}`;
+    $("newPill").classList.toggle("show", n > 0);
+  }
+
+  /** Slide in the wins that arrived while the reader was scrolled down. */
+  function flushPending() {
+    if (!pending.size) return;
+    const fresh = [...pending.values()].sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    pending.clear();
+    showPill();
+    fresh.forEach((w, i) => setTimeout(() => pushTop(w), i * 500));
+  }
+
+  scroller.addEventListener("scroll", () => {
+    edges();
+    if (atTop()) flushPending();
+  }, { passive: true });
+  // A person is reading: hold the replay, and put the list back in time order first.
+  for (const type of ["wheel", "touchstart", "pointerdown", "keydown"]) {
+    scroller.addEventListener(type, () => { quiet(); restoreOrder(); }, { passive: true });
+  }
+  feedEl.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hovering = true; });
+  feedEl.addEventListener("pointerleave", () => { hovering = false; quiet(); });
+  $("newPill").addEventListener("click", () => scroller.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }));
+
+  // ---------- one agent's wins ----------
+  function setFilter(agent) {
+    filterAgent = agent === filterAgent ? null : agent;
+    quiet();
+    restoreOrder();
+    for (const slot of cards.values()) slot.classList.toggle("match", slot.dataset.agent === filterAgent);
+    list.classList.toggle("filtered", Boolean(filterAgent));
+    document.querySelector(".main").classList.toggle("filtering", Boolean(filterAgent));
+    for (const li of $("leaders").children) li.classList.toggle("active", li.dataset.agent === filterAgent);
+    if (filterAgent) {
+      const n = [...cards.values()].filter((s) => s.dataset.agent === filterAgent).length;
+      $("filterText").textContent = `${filterAgent} · ${n} win${n === 1 ? "" : "s"}`;
+    }
+    scroller.scrollTop = 0;
+    edges();
+  }
+
+  // After a moment on the same agent, glide their latest win into view if it's off-screen.
+  let spotTimer = null;
+  function spotlight(agent) {
+    list.classList.toggle("spot", Boolean(agent));
+    for (const slot of cards.values()) slot.classList.toggle("lit", slot.dataset.agent === agent);
+    clearTimeout(spotTimer);
+    if (!agent) return;
+    quiet();
+    spotTimer = setTimeout(() => {
+      const target = [...list.querySelectorAll(".slot.lit")][0];
+      if (!target) return;
+      const view = scroller.getBoundingClientRect();
+      const box = target.getBoundingClientRect();
+      if (box.top >= view.top && box.bottom <= view.bottom - 60) return;
+      restoreOrder();
+      scroller.scrollTo({ top: Math.max(0, target.offsetTop - 8), behavior: reduced ? "auto" : "smooth" });
+    }, 350);
+  }
+
+  list.addEventListener("click", (e) => {
+    const slot = e.target.closest(".slot");
+    if (slot && !e.target.closest("a")) setFilter(slot.dataset.agent);
+  });
+  list.addEventListener("keydown", (e) => {
+    const slot = e.target.closest(".slot");
+    if (slot && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setFilter(slot.dataset.agent); }
+  });
+  $("filterClear").addEventListener("click", () => setFilter(null));
 
   // ---------- stats ----------
   function tween(from, to, ms, draw) {
@@ -480,6 +678,7 @@
       if (animate) bump($("tTop"));
       $("vTop").textContent = top;
     }
+    $("tTop").dataset.agent = stats.leaders?.[0]?.agent ?? "";
     shownStats.count = stats.count;
     shownStats.ap = stats.ap;
     setBoard(stats);
@@ -500,6 +699,11 @@
     $("leaders").replaceChildren(
       ...leaders.map((l, i) => {
         const li = el("li", "leader");
+        li.dataset.agent = l.agent;
+        li.tabIndex = 0;
+        li.setAttribute("role", "button");
+        li.setAttribute("aria-label", `${l.agent}: ${money(l.ap)} from ${l.count} win${l.count === 1 ? "" : "s"}. Show their wins.`);
+        li.classList.toggle("active", l.agent === filterAgent);
         const who = el("div", "who");
         who.append(el("div", "n", l.agent), el("div", "c", `${l.count} win${l.count === 1 ? "" : "s"}`));
         const bar = el("div", "bar");
@@ -516,10 +720,23 @@
 
     fitLeaders();
     const b = stats.biggest;
+    $("biggest").dataset.agent = b?.agent ?? "";
     if (!b) return $("biggest").replaceChildren(el("div", "big-empty", "No wins yet."));
     const big = el("div", "big");
     big.append(avatar(b.agent, b.avatar), el("div", "n", b.agent), el("div", "c", [b.carrier, b.leadType].filter(Boolean).join(" · ")));
     $("biggest").replaceChildren(big, el("div", "big-amt", money(b.ap)));
+  }
+
+  // Hover an agent anywhere on the board to light up their wins; click or tap to show only theirs.
+  for (const zone of [$("leaders"), $("biggest"), $("tTop")]) {
+    const agentOf = (e) => (zone === $("leaders") ? e.target.closest(".leader")?.dataset.agent : zone.dataset.agent) || null;
+    zone.addEventListener("pointerover", (e) => e.pointerType === "mouse" && spotlight(agentOf(e)));
+    zone.addEventListener("pointerout", (e) => !zone.contains(e.relatedTarget) && spotlight(null));
+    zone.addEventListener("click", (e) => { const a = agentOf(e); if (a) { spotlight(null); setFilter(a); } });
+    zone.addEventListener("keydown", (e) => {
+      const a = agentOf(e);
+      if (a && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); setFilter(a); }
+    });
   }
 
   /** Show as many whole leaderboard rows as the panel has room for (never half a row). */
@@ -530,8 +747,14 @@
     for (const li of $("leaders").children) li.style.display = "";
     for (const li of $("leaders").children) if (li.getBoundingClientRect().bottom > limit + 1) li.style.display = "none";
   }
-  if ("ResizeObserver" in window) new ResizeObserver(fitLeaders).observe(document.querySelector(".leaders-panel"));
-  else addEventListener("resize", fitLeaders);
+  if ("ResizeObserver" in window) {
+    const ro = new ResizeObserver(() => { fitLeaders(); edges(); });
+    ro.observe(document.body);
+    ro.observe(document.querySelector(".leaders-panel"));
+    ro.observe($("leaders"));
+  } else addEventListener("resize", () => { fitLeaders(); edges(); });
+  // Row heights change when DM Sans arrives.
+  document.fonts?.ready.then(() => { fitLeaders(); edges(); });
 
   // ---------- data ----------
   function apply(data) {
@@ -542,6 +765,7 @@
 
     // Deleted in Discord: take them off.
     for (const [id, slot] of cards) if (!ids.has(id)) { slot.remove(); cards.delete(id); }
+    for (const id of pending.keys()) if (!ids.has(id)) pending.delete(id);
     // Edited in Discord: refresh in place.
     for (const w of wins) {
       const slot = cards.get(w.id);
@@ -560,45 +784,48 @@
       first = false;
     } else {
       // Anything newer than what's on screen slides in, oldest first, one after another.
+      // If the reader is scrolled down, it waits behind the "new wins" button instead.
       const topTs = Math.max(0, ...[...cards.values()].map((s) => Date.parse(s.dataset.ts)));
-      const fresh = wins.filter((w) => !cards.has(w.id) && Date.parse(w.timestamp) > topTs).reverse();
-      fresh.forEach((w, i) => setTimeout(() => pushTop(w), i * 700));
+      const fresh = wins.filter((w) => !cards.has(w.id) && !pending.has(w.id) && Date.parse(w.timestamp) > topTs).reverse();
+      if (fresh.length && !atTop()) {
+        for (const w of fresh) pending.set(w.id, w);
+        showPill();
+      } else {
+        restoreOrder();
+        fresh.forEach((w, i) => setTimeout(() => pushTop(w), i * 700));
+      }
       setTimeout(() => setStats(data.stats, true), fresh.length ? 250 : 0);
     }
     if (!wins.length) showEmpty();
+    edges();
   }
 
   async function poll() {
     try {
-      const res = await fetch("/wins/api?limit=20", { cache: "no-store" });
+      const res = await fetch(`/wins/api?limit=${MAX_CARDS}`, { cache: "no-store" });
       if (res.ok) apply(await res.json());
     } catch {}
   }
 
   // ---------- idle replay ----------
   // No win for an hour: loop the most recent wins back through the top so the feed keeps moving.
-  // Cards keep their real "2h ago" times.
+  // Cards keep their real "2h ago" times. Paused while someone is reading or filtering.
   function cycle() {
-    if (document.hidden || !wins.length) return;
+    if (document.hidden || !wins.length || filterAgent || hovering || !atTop() || Date.now() < quietUntil) return;
     if (now() - latestAt < IDLE_AFTER_MS) return;
-    const pool = wins.slice(0, POOL);
+    const pool = wins.slice(0, POOL).filter((w) => cards.has(w.id));
     if (pool.length < 2) return;
-    const topId = [...cards].find(([, s]) => s === list.firstElementChild)?.[0];
-    const offscreen = pool.filter((w) => !cards.has(w.id));
-    let next;
-    if (offscreen.length) {
-      next = offscreen.sort((a, b) => (lastShown.get(a.id) || 0) - (lastShown.get(b.id) || 0))[0];
-    } else {
-      const bottom = list.lastElementChild;
-      next = pool.find((w) => cards.get(w.id) === bottom);
-    }
-    if (next && next.id !== topId) pushTop(next);
+    const top = list.firstElementChild;
+    const next = pool
+      .filter((w) => cards.get(w.id) !== top)
+      .sort((a, b) => (lastShown.get(a.id) || 0) - (lastShown.get(b.id) || 0))[0];
+    if (next) pushTop(next);
   }
 
   // ---------- time labels ----------
   function tick() {
     for (const slot of cards.values()) {
-      const t = slot.querySelector(".time");
+      const t = slot.querySelector(".rel");
       if (t) t.textContent = ago(slot.dataset.ts);
     }
     $("date").textContent = new Date(now()).toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
@@ -620,7 +847,7 @@
         ap, agentMTD: ap + Math.round(Math.random() * 6000), timestamp: new Date(Date.now() - minsAgo * 60000).toISOString(),
       };
     };
-    let demoWins = Array.from({ length: 9 }, (_, i) => make(4 + i * 17));
+    let demoWins = Array.from({ length: 18 }, (_, i) => make(4 + i * 17));
     const send = () => {
       const by = {};
       demoWins.forEach((w) => {
@@ -631,12 +858,12 @@
       const leaders = Object.values(by).sort((a, b) => b.ap - a.ap).slice(0, 10);
       const biggest = demoWins.reduce((m, w) => (w.ap > m.ap ? w : m));
       apply({
-        wins: demoWins.slice(0, 20), latestAt: demoWins[0].timestamp, serverTime: new Date().toISOString(),
+        wins: demoWins.slice(0, MAX_CARDS), latestAt: demoWins[0].timestamp, serverTime: new Date().toISOString(),
         stats: { label: "today", count: demoWins.length, ap: demoWins.reduce((s, w) => s + w.ap, 0), topAgent: leaders[0].agent.split(" ")[0], leaders, biggest },
       });
     };
     send();
-    setInterval(() => { demoWins = [make(0), ...demoWins].slice(0, 40); send(); }, 6000);
+    setInterval(() => { demoWins = [make(0), ...demoWins].slice(0, MAX_CARDS); send(); }, 6000);
   }
 
   // ---------- start ----------
