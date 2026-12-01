@@ -18,6 +18,8 @@ import { clientCommandNames, commandsByName } from "./commands.js";
 import { registerCommands } from "./deploy-commands.js";
 import { ensureGuildInstallSettings, inviteUrl, missingChannelPermissions } from "./install.js";
 import { startServer } from "./server.js";
+import { startAdRotation } from "./samples/rotation.js";
+import { getSamples, samplesConfigured } from "./samples/library.js";
 import { ProgressCard, startStep } from "./progress.js";
 import { SEND_EMOJI, claimDraft, draftMessage, releaseDraft, saveDraft, sentMessage } from "./smsDrafts.js";
 import { openRequestsIn, refsIn } from "./rook/requests.js";
@@ -66,6 +68,19 @@ client.once(Events.ClientReady, (c) => {
     }
     const missing = missingChannelPermissions(channel, channel.guild.members.me);
     console.log(missing.length ? `#${channel.name}: Mimi is missing ${missing.join(", ")}.` : `#${channel.name}: all permissions OK (threads included).`);
+  }
+
+  // Monthly: swap each lead type's sample for one of our ads from 30–40 days ago (from Drive).
+  if (samplesConfigured()) {
+    const started = startAdRotation({
+      loadSamples: () => getSamples({ refresh: true, raw: true }),
+      notify: async (text) => {
+        if (!config.adSamplesChannelId) return;
+        const channel = await c.channels.fetch(config.adSamplesChannelId).catch(() => null);
+        await channel?.send({ content: text.slice(0, 2000), allowedMentions: { parse: [] } });
+      },
+    });
+    console.log(started ? "Monthly ad rotation is on (Drive connected)." : "Monthly ad rotation is off (GOOGLE_SERVICE_ACCOUNT_JSON not set); samples use their Loom links.");
   }
 
   const url = inviteUrl(c.application.id);

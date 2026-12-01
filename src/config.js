@@ -112,6 +112,13 @@ export const config = {
   winsTimeZone: process.env.WINS_TIMEZONE || "America/New_York",
   // Footer of the widget: "Powered by …"
   winsPoweredBy: process.env.WINS_POWERED_BY || "Lead Lab",
+  // Google Drive ad videos for the sample library (service account key JSON, raw or base64).
+  // Share each lead type's Drive folder with the service account's email (Viewer).
+  googleServiceAccountJson: process.env.GOOGLE_SERVICE_ACCOUNT_JSON,
+  // Monthly rotation: each lead type's sample becomes a real ad that ran this many days ago.
+  adRotationDays: Number(process.env.AD_ROTATION_DAYS) || 30,
+  adAgeMinDays: Number(process.env.AD_AGE_MIN_DAYS) || 30,
+  adAgeMaxDays: Number(process.env.AD_AGE_MAX_DAYS) || 40,
   // Where Mimi keeps state that must survive restarts (the Canva login).
   // On Railway, mount a volume here.
   dataDir: process.env.MIMI_DATA_DIR || (fs.existsSync("/data") ? "/data" : "./data"),

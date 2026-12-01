@@ -1,4 +1,6 @@
 import { config } from "../config.js";
+import { driveFolderId } from "../google/drive.js";
+import { applyPicks } from "./rotation.js";
 
 // Re-read the sheet at most this often (edits show up within 5 minutes, or now with /samples refresh).
 const CACHE_MS = 5 * 60 * 1000;
@@ -83,7 +85,10 @@ export function rowsToSamples(rows) {
     date: col("dateadded", "date"),
     loom: col("loomlink", "loom", "link", "url"),
     tags: col("tags", "tag"),
+    drive: col("drivefolder", "drive", "drivelink", "folder"),
+    keywords: col("metakeywords", "keywords", "metakeyword"),
   };
+  const cell = (r, i) => (i >= 0 ? norm(r[i]) : "");
   return body
     .map((r) => ({
       name: norm(r[idx.name]),
@@ -96,15 +101,31 @@ export function rowsToSamples(rows) {
         .split(",")
         .map((t) => t.trim())
         .filter(Boolean),
+      // Monthly rotation: this lead type's Drive folder of past ads, and words that find its ads in Meta.
+      driveFolderId: driveFolderId(cell(r, idx.drive)),
+      metaKeywords: cell(r, idx.keywords)
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean),
     }))
     .map((s) => ({ ...s, loomId: loomVideoId(s.loomUrl) }))
-    .filter((s) => s.name && s.loomId);
+    .filter((s) => s.name && (s.loomId || s.driveFolderId));
 }
 
 export const samplesConfigured = () => Boolean(config.samplesSheetUrl);
 
-/** All samples from the sheet (cached). */
-export async function getSamples({ refresh = false } = {}) {
+/**
+ * All samples from the sheet (cached), with this month's Drive ad on each
+ * (`sample.driveFile`) when the rotation picked one. Samples with neither a
+ * Drive pick nor a Loom are left out unless `raw` is set.
+ */
+export async function getSamples({ refresh = false, raw = false } = {}) {
+  const samples = await loadSheet({ refresh });
+  if (raw) return samples;
+  return applyPicks(samples).filter((s) => s.driveFile || s.loomId);
+}
+
+async function loadSheet({ refresh = false } = {}) {
   if (!samplesConfigured()) throw new Error("The ad sample library isn't set up (SAMPLES_SHEET_URL is missing).");
   if (!refresh && cache && Date.now() - cache.loadedAt < CACHE_MS) return cache.samples;
 

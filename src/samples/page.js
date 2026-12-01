@@ -1,5 +1,6 @@
 import { config, previewLength } from "../config.js";
 import { peekLink, visitLink } from "./links.js";
+import { fetchFile } from "../google/drive.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
@@ -69,6 +70,7 @@ h1 { font-size:clamp(24px,3.4vw,34px); line-height:1.15; font-weight:800; letter
   margin:18px auto 0; background:#000; border-radius:18px; overflow:hidden;
   border:1px solid rgba(0,255,148,.18); box-shadow:0 0 0 6px rgba(0,255,148,.04), 0 30px 80px rgba(0,0,0,.55); }
 .frame iframe { position:absolute; inset:0; width:100%; height:100%; border:0; }
+.frame video { position:absolute; inset:0; width:100%; height:100%; background:#000; object-fit:contain; }
 .after { margin-top:16px; color:var(--muted); font-size:13px; text-align:center; }
 
 footer { border-top:1px solid var(--line); color:var(--muted); font-size:12px; }
@@ -149,10 +151,14 @@ ${preparedFor(link)}
   );
 }
 
-function viewerPage(link, endsAt) {
+function viewerPage(link, endsAt, token) {
   const s = link.sample;
   const remaining = Math.max(0, Math.floor((endsAt - Date.now()) / 1000));
   const embed = `https://www.loom.com/embed/${encodeURIComponent(s.loomId)}?hide_owner=true&hide_share=true&hide_title=true&hideEmbedTopBar=true`;
+  // This month's real ad from Drive plays from our own server (only while the window is open); else the Loom.
+  const player = s.driveFileId
+    ? `<video src="/p/${esc(token)}/video" controls autoplay playsinline controlsList="nodownload noplaybackrate" disablePictureInPicture oncontextmenu="return false"></video>`
+    : `<iframe src="${esc(embed)}" allow="fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe>`;
   return shell(
     `${s.name} — ${config.brandName}`,
     `${header(`<div class="timer" id="timer"><span class="dot"></span>Preview ends in <b id="left">--:--</b></div>`)}
@@ -161,7 +167,7 @@ function viewerPage(link, endsAt) {
 <h1>${esc(s.name)}</h1>
 ${sampleTags(s)}
 ${preparedFor(link)}
-<div class="frame"><iframe src="${esc(embed)}" allow="fullscreen" allowfullscreen referrerpolicy="no-referrer"></iframe></div>
+<div class="frame">${player}</div>
 <p class="after">Want to see more samples or talk results? Reach out to your ${esc(config.brandName)} rep.</p>
 </div></main>
 <script>
@@ -212,9 +218,65 @@ export function servePreview(req, res, token) {
   const { link, status } = peekLink(token);
   let html;
   if (status.state === "unopened") html = startPage(link);
-  else if (status.state === "open") html = viewerPage(link, status.endsAt);
+  else if (status.state === "open") html = viewerPage(link, status.endsAt, token);
   else html = expiredPage(status.state === "missing" ? "missing" : status.reason);
 
   res.writeHead(status.state === "missing" || status.state === "expired" ? 410 : 200, HEADERS);
   res.end(html);
+}
+
+// Seconds after the window closes that a video already playing may still load (seeks, buffering).
+const VIDEO_GRACE_MS = 30_000;
+
+/**
+ * GET/HEAD /p/<token>/video: stream the link's Drive ad, only while its viewing
+ * window is open. Range requests pass through so the player can seek.
+ */
+export async function serveVideo(req, res, token) {
+  const { link, status } = peekLink(token);
+  const open = status.state === "open" || (status.state === "expired" && status.reason === "viewed" && Date.now() < status.endsAt + VIDEO_GRACE_MS);
+  if (!link?.sample?.driveFileId || !open) {
+    res.writeHead(410, { "Cache-Control": "no-store", "Content-Type": "text/plain" });
+    return res.end("This preview has ended.");
+  }
+  let upstream;
+  try {
+    upstream = await fetchFile(link.sample.driveFileId, req.headers.range);
+  } catch (err) {
+    console.error("Drive video fetch failed:", err);
+  }
+  if (!upstream || (upstream.status !== 200 && upstream.status !== 206)) {
+    if (upstream) console.error(`Drive video fetch failed: ${upstream.status} for ${link.sample.driveFileName ?? link.sample.driveFileId}`);
+    res.writeHead(upstream?.status === 416 ? 416 : 502, { "Cache-Control": "no-store", "Content-Type": "text/plain" });
+    return res.end("The video couldn't be loaded.");
+  }
+  const headers = {
+    "Content-Type": upstream.headers.get("content-type") || link.sample.driveMimeType || "video/mp4",
+    "Accept-Ranges": "bytes",
+    "Cache-Control": "no-store",
+    "Content-Disposition": "inline",
+    "X-Robots-Tag": "noindex, nofollow",
+    "X-Content-Type-Options": "nosniff",
+  };
+  for (const h of ["content-length", "content-range"]) {
+    const v = upstream.headers.get(h);
+    if (v) headers[h.replace(/(^|-)\w/g, (c) => c.toUpperCase())] = v;
+  }
+  res.writeHead(upstream.status, headers);
+  if (req.method === "HEAD" || !upstream.body) {
+    upstream.body?.cancel().catch(() => {});
+    return res.end();
+  }
+  const reader = upstream.body.getReader();
+  req.on("close", () => reader.cancel().catch(() => {}));
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!res.write(value)) await new Promise((r) => res.once("drain", r));
+    }
+  } catch {
+    // Viewer closed the page or seeked; nothing to do.
+  }
+  res.end();
 }

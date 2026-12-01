@@ -4,7 +4,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { canvaConfigured, config as appConfig } from "./config.js";
 import { CORE_SCOPES, handleCallback, retryWithFewerScopes } from "./canva/auth.js";
-import { servePreview } from "./samples/page.js";
+import { servePreview, serveVideo } from "./samples/page.js";
 import { handleApi } from "./api/samplesApi.js";
 import { handleWins } from "./wins/widget.js";
 
@@ -42,6 +42,15 @@ export function startServer({ onCanvaConnected, onSampleCreated } = {}) {
           res.writeHead(500, { "Content-Type": "application/json" });
           res.end(JSON.stringify({ ok: false, error: "server_error" }));
         }
+      });
+    }
+
+    const video = url.pathname.match(/^\/p\/([A-Za-z0-9_-]{8,64})\/video$/);
+    if (video && (req.method === "GET" || req.method === "HEAD")) {
+      return serveVideo(req, res, video[1]).catch((err) => {
+        console.error("Video error:", err);
+        if (!res.headersSent) res.writeHead(500);
+        res.end();
       });
     }
 

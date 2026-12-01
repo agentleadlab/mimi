@@ -76,6 +76,7 @@ Where a client's link stands, for the tile's wording or before renewing. Same ke
 - The once-per-client lock lives on the profile/hub side. Mimi's `request_id` dedupe is a safety net for retries and double-clicks.
 - Links are always gated: one viewer, 2 min 30 sec after Watch, 7 days if unopened. No link works for everyone or forever.
 - Only names and the lead type are sent. Never phone numbers or emails.
+- The video is that lead type's current sample: once a month Mimi swaps it for one of our ads from 30–40 days ago (from Drive), so the same `request_id` keeps the video it was given, and a renewal may show the newer one.
 - Every link is logged in the Sample Log tab (requested by "Client profile (profile)"). Optionally, Mimi posts a note in #📸│ad-samples (`AD_SAMPLES_CHANNEL_ID`).
 
 ## Example

@@ -6,6 +6,8 @@ import { addToCache, getSamples, loomVideoId, samplesConfigured, searchSamples, 
 import { callSheetScript, sheetLogConfigured } from "./sheetLog.js";
 import { card, COLORS, noticeCard } from "../ui.js";
 import { createPreviewLink, linkStatus, recentLinks } from "./links.js";
+import { lastRotation, rotateAll, rotationConfigured, rotationSummary } from "./rotation.js";
+import { serviceAccountEmail } from "../google/drive.js";
 
 const NOT_CONFIGURED =
   "The ad sample library isn't set up yet. Add `SAMPLES_SHEET_URL` (the Google Sheet link) in Railway's Variables, then deploy.";
@@ -180,6 +182,7 @@ export const samplesCommand = {
     .addSubcommand((s) => s.setName("list").setDescription("Show all ad samples by lead type"))
     .addSubcommand((s) => s.setName("refresh").setDescription("Re-read the Google Sheet now"))
     .addSubcommand((s) => s.setName("log").setDescription("Recent preview links: who requested, who opened"))
+    .addSubcommand((s) => s.setName("rotate").setDescription("Pick this month's older ads from Drive now (Manage Server only)"))
     .addSubcommand((s) =>
       s
         .setName("add")
@@ -203,7 +206,9 @@ export const samplesCommand = {
     if (sub === "list" || sub === "refresh") {
       const samples = await getSamples({ refresh: sub === "refresh" });
       const fields = verticalsOf(samples).map((v) => {
-        const names = samples.filter((x) => x.vertical === v).map((x) => `• ${x.name}`);
+        const names = samples
+          .filter((x) => x.vertical === v)
+          .map((x) => `• ${x.name}${x.driveFile ? `\n-# 🎞️ ${x.driveFile.name}` : x.driveFolderId ? "\n-# 📼 Loom (no Drive pick yet)" : ""}`);
         return { name: `${v} (${names.length})`, value: names.join("\n").slice(0, 1024) };
       });
       if (!fields.length) return say(interaction, "The sheet has no samples with a Loom link yet.");
@@ -211,7 +216,9 @@ export const samplesCommand = {
         embeds: [
           card({
             title: sub === "refresh" ? "🔄 Library refreshed" : "📚 Ad sample library",
-            description: `**${samples.length} samples** across **${fields.length} lead types**. Use \`/sample\` to get a client link.`,
+            description:
+              `**${samples.length} samples** across **${fields.length} lead types**. Use \`/sample\` to get a client link.` +
+              (lastRotation() ? `\n-# 🎞️ = this month's ad from Drive (picked ${fmtTime(Date.parse(lastRotation().lastRunAt))})` : ""),
             fields: fields.slice(0, 25),
             showAuthor: false,
           }),
@@ -220,6 +227,29 @@ export const samplesCommand = {
     }
 
     if (sub === "add") return addSample(interaction);
+
+    if (sub === "rotate") {
+      if (!interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild)) {
+        return say(interaction, "Only people with **Manage Server** can rotate the samples.");
+      }
+      if (!rotationConfigured()) {
+        return say(
+          interaction,
+          "Drive isn't connected yet. Add the service account key in Railway as `GOOGLE_SERVICE_ACCOUNT_JSON`, then share each lead type's ad folder with the service account as Viewer.",
+        );
+      }
+      const results = await rotateAll(await getSamples({ refresh: true, raw: true }));
+      const text = rotationSummary(results);
+      return interaction.editReply({
+        embeds: [
+          card({
+            title: "🔄 Ad samples rotated",
+            description: `${text}\n-# Drive folders must be shared with ${serviceAccountEmail()} (Viewer).`.slice(0, 4000),
+            showAuthor: false,
+          }),
+        ],
+      });
+    }
 
     if (sub === "log") {
       const links = recentLinks(15);

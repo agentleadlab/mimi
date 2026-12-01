@@ -32,7 +32,14 @@ export function createPreviewLink(sample, { requestedBy, client } = {}) {
   const token = crypto.randomBytes(12).toString("base64url");
   const all = load();
   all[token] = {
-    sample: { name: sample.name, vertical: sample.vertical, campaign: sample.campaign, loomId: sample.loomId },
+    sample: {
+      name: sample.name,
+      vertical: sample.vertical,
+      campaign: sample.campaign,
+      loomId: sample.loomId ?? null,
+      // This month's real ad from Drive (monthly rotation); the Loom is the backup.
+      ...(sample.driveFile && { driveFileId: sample.driveFile.id, driveFileName: sample.driveFile.name, driveMimeType: sample.driveFile.mimeType }),
+    },
     requestedBy: requestedBy ?? "unknown",
     client: client || null,
     createdAt: Date.now(),

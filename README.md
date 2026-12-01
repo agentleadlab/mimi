@@ -78,6 +78,8 @@ All settings live in `.env` (see `.env.example`):
 | `MIMI_REPLY_TO_NAME` | `true` | Reply when someone says "Mimi". Set to `false` to require an @mention |
 | `MIMI_STATUS` | `💅 Always raising the standard` | Custom status under her name. Set it empty to hide it |
 | `SAMPLES_SHEET_URL` | (unset) | Google Sheet with the ad sample library (see below) |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | (unset) | Service account key (JSON or base64) for read-only Drive access: monthly ad rotation |
+| `AD_ROTATION_DAYS` / `AD_AGE_MIN_DAYS` / `AD_AGE_MAX_DAYS` | `30` / `30` / `40` | How often the samples rotate, and how old the chosen ads are |
 | `PREVIEW_SECONDS` / `PREVIEW_LINK_DAYS` | `150` / `7` | Client viewing window, and how long unopened links last |
 | `SAMPLES_LOG_URL` / `SAMPLES_LOG_SECRET` | (unset) | Write the sample log to a tab in the sheet (see below) |
 | `BRAND_NAME` | `Agent Lead Lab` | Name on the client-facing preview page |
@@ -193,6 +195,11 @@ Mimi hands out ad samples (recorded in Loom) as **time-limited preview links**, 
 - `/samples log` shows who requested each link, for which client, and whether it was opened.
 - **Optional "Sample Log" tab:** every link and every Watch is also written to a tab in the sheet. Paste [`scripts/sample-log.gs`](scripts/sample-log.gs) into the sheet (**Extensions → Apps Script**), set its `SECRET`, then deploy it as a web app (**Execute as: Me, Who has access: Anyone**). Put the web app URL and the secret in `SAMPLES_LOG_URL` and `SAMPLES_LOG_SECRET`. The log stores a short ID per link, never a working link.
 - Loom videos must be viewable by anyone with the link (Loom's default) for the embedded player to work.
+- **Monthly rotation from Drive (one sample per lead type).** Keep one row per lead type, and add two columns: **Drive Folder** (the link to that lead type's folder of past ads) and optionally **Meta Keywords** (words that find that lead type's ads in Meta campaign/ad set/ad names, e.g. `vet plus, -widow`; a leading `-` excludes). Every 30 days (`AD_ROTATION_DAYS`) Mimi picks one of our ads that ran **30–40 days ago** (`AD_AGE_MIN_DAYS`/`AD_AGE_MAX_DAYS`) for each lead type:
+  1. With Meta connected: the ad with the most leads (then the cheapest lead) in that window, matched to the Drive video with the same name.
+  2. Otherwise: the video added to the folder in that window, or the newest one older than 30 days.
+  3. Nothing found: the row's Loom link stays in use (the Loom is the backup).
+  Picks are posted to #📸│ad-samples (`AD_SAMPLES_CHANNEL_ID`), shown in `/samples list` (🎞️), and can be run now with `/samples rotate` (Manage Server). The client page plays the Drive video from Mimi's server, only during the viewing window. Setup: create a Google Cloud **service account**, enable the **Google Drive API**, put its JSON key in Railway as `GOOGLE_SERVICE_ACCOUNT_JSON` (raw or base64; never in chat), and share each lead type folder with the service account's email as **Viewer**. Use MP4 files so every browser can play them.
 
 **Client channels.** In channels inside the categories listed in `CLIENT_CATEGORY_IDS` (or in whole servers listed in `CLIENT_GUILD_IDS`), Mimi talks to agents directly and runs in a locked-down mode. Every other channel, like #ask-mimi, works normally:
 - The lead type comes from the channel name (`#client-name-lead-type`, e.g. `#mia-hilligoss-trucker` = Truckers; short forms like `vets`, `mp`, `fe`, `iul` work). She only shares samples of that lead type.
@@ -202,7 +209,7 @@ Mimi hands out ad samples (recorded in Loom) as **time-limited preview links**, 
 
 **Client profile API.** The profile's "See an ad example" button gets its sample from `POST /api/samples` (key in `MIMI_API_TOKEN`). The same `request_id` always returns the same link, lead type words come from the sheet's sample names, and `Test Client` is a test. Full spec: [`docs/samples-api.md`](docs/samples-api.md).
 
-This stops casual forwarding, but it isn't DRM: a determined viewer could still find the Loom video address in the page code during their window.
+This stops casual forwarding, but it isn't DRM: a determined viewer could still find the Loom video address in the page code, or save the Drive video, during their window.
 
 ### Ring the Bell live wins widget
 
